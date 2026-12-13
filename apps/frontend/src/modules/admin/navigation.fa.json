@@ -1,0 +1,165 @@
+{
+  "nav": {
+    "users": "کاربران",
+    "dashboard": {
+      "dashboard": "داشبورد",
+      "ecommerce": "فروشگاه",
+      "analytic": "تحلیل",
+      "project": "پروژه",
+      "marketing": "بازاریابی"
+    },
+    "concepts": "مفاهیم",
+    "conceptsAi": {
+      "ai": "هوش مصنوعی",
+      "chat": "گفت‌وگو",
+      "image": "تصویر"
+    },
+    "conceptsCustomers": {
+      "customers": "مشتری",
+      "customerList": "فهرست",
+      "customerEdit": "ویرایش",
+      "customerCreate": "ایجاد",
+      "customerDetails": "جزئیات"
+    },
+    "conceptsProducts": {
+      "scrumBoard": "برد اسکرام",
+      "products": "محصولات",
+      "productList": "فهرست",
+      "productEdit": "ویرایش",
+      "productCreate": "ایجاد"
+    },
+    "conceptsProjects": {
+      "projects": "پروژه‌ها",
+      "projectList": "فهرست",
+      "projectDetails": "جزئیات",
+      "projectTasks": "وظایف",
+      "projectIssue": "مسئله"
+    },
+    "conceptsOrders": {
+      "orders": "سفارش‌ها",
+      "orderList": "فهرست",
+      "orderEdit": "ویرایش",
+      "orderDetails": "جزئیات",
+      "orderCreate": "ایجاد"
+    },
+    "conceptsAccount": {
+      "account": "حساب کاربری",
+      "settings": "تنظیمات",
+      "activityLog": "گزارش فعالیت",
+      "pricing": "قیمت‌گذاری",
+      "rolesPermissions": "نقش‌ها و دسترسی‌ها"
+    },
+    "conceptsHelpCenter": {
+      "helpCenter": "مرکز راهنما",
+      "supportHub": "پشتیبانی",
+      "article": "مقاله",
+      "editArticle": "ویرایش مقاله",
+      "manageArticle": "مدیریت مقاله",
+      "faq": "پرسش‌های متداول"
+    },
+    "calendar": "تقویم",
+    "fileManager": "مدیریت فایل",
+    "mail": "ایمیل",
+    "chat": "گفت‌وگو",
+    "uiComponents": "اجزای رابط کاربری",
+    "uiComponentsCommon": {
+      "common": "عمومی",
+      "grid": "شبکه",
+      "button": "دکمه",
+      "typography": "تایپوگرافی",
+      "icons": "نمادها"
+    },
+    "uiComponentsFeedback": {
+      "feedback": "بازخورد",
+      "alert": "هشدار",
+      "dialog": "پنجره گفتگو",
+      "drawer": "پنل کناری",
+      "progress": "پیشرفت",
+      "skeleton": "نمای بارگذاری",
+      "spinner": "نشانگر بارگذاری",
+      "toast": "اعلان"
+    },
+    "uiComponentsDataDisplay": {
+      "dataDisplay": "نمایش داده‌ها",
+      "avatar": "تصویر کاربر",
+      "badge": "نشان",
+      "calendar": "تقویم",
+      "cards": "کارت‌ها",
+      "carousel": "اسلایدها",
+      "table": "جدول",
+      "tag": "برچسب",
+      "timeline": "خط زمانی",
+      "tooltip": "راهنمای ابزار"
+    },
+    "uiComponentsForms": {
+      "forms": "فرم‌ها",
+      "checkbox": "کادر انتخاب",
+      "datePicker": "انتخاب تاریخ",
+      "formControl": "کنترل فرم",
+      "input": "ورودی",
+      "inputGroup": "گروه ورودی",
+      "radio": "گزینه تکی",
+      "segment": "بخش",
+      "select": "انتخاب",
+      "slider": "لغزنده",
+      "switcher": "کلید تغییر",
+      "timeInput": "ورودی زمان",
+      "upload": "بارگذاری"
+    },
+    "uiComponentsNavigation": {
+      "navigation": "ناوبری",
+      "dropdown": "فهرست کشویی",
+      "menu": "منو",
+      "pagination": "صفحه‌بندی",
+      "steps": "مراحل",
+      "tabs": "زبانه‌ها"
+    },
+    "uiComponentsGraph": {
+      "graph": "نمودار",
+      "charts": "نمودارها",
+      "maps": "نقشه‌ها"
+    },
+    "pages": {
+      "pages": "صفحات",
+      "welcome": "خوش آمدید",
+      "accessDenied": "دسترسی محدود"
+    },
+    "authentication": {
+      "authentication": "احراز هویت",
+      "signIn": "ورود",
+      "signInSimple": "ساده",
+      "signInSide": "کناری",
+      "signInSplit": "دو بخشی",
+      "signUp": "ثبت‌نام",
+      "signUpSimple": "ساده",
+      "signUpSide": "کناری",
+      "signUpSplit": "دو بخشی",
+      "forgotPassword": "فراموشی رمز عبور",
+      "forgotPasswordSimple": "ساده",
+      "forgotPasswordSide": "کناری",
+      "forgotPasswordSplit": "دو بخشی",
+      "resetPassword": "بازیابی رمز عبور",
+      "resetPasswordSimple": "ساده",
+      "resetPasswordSide": "کناری",
+      "resetPasswordSplit": "دو بخشی",
+      "otpVerification": "تأیید کد یک‌بارمصرف",
+      "otpVerificationSimple": "ساده",
+      "otpVerificationSide": "کناری",
+      "otpVerificationSplit": "دو بخشی"
+    },
+    "others": {
+      "others": "سایر",
+      "accessDenied": "دسترسی محدود",
+      "accessDeniedDesc": "صفحه محدودیت دسترسی",
+      "landing": "معرفی",
+      "landingDesc": "صفحه معرفی"
+    },
+    "guide": {
+      "guide": "راهنما",
+      "documentation": "مستندات",
+      "sharedComponentDoc": "اجزای مشترک",
+      "utilsDoc": "ابزارها",
+      "changeLog": "تغییرات"
+    }
+  }
+}

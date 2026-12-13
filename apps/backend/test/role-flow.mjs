@@ -9,9 +9,7 @@ import { DatabaseService } from '../dist/src/database/service/database.service.j
 import { DeliveryService } from '../dist/src/roles/service/delivery.service.js';
 const pg = new PGlite();
 for (const file of ['001-auth', '002-roles'])
-  await pg.exec(
-    fs.readFileSync('migrations/' + file + '.sql', 'utf8'),
-  );
+  await pg.exec(fs.readFileSync('migrations/' + file + '.sql', 'utf8'));
 const password = 'example-test-password';
 await pg.query(
   "INSERT INTO auth_users(username,phone_number,firstname,lastname,birthdate,roles,password_hash) VALUES ('admin','+989123456780','A','B','1990-01-01',ARRAY['admin'],$1),(null,'+989123456789','C','D','1990-01-01',ARRAY['user'],null)",
@@ -74,6 +72,27 @@ async function otp(a, role) {
 }
 await send(admin, 'admin/auth/login', { username: 'Admin', password });
 await otp(user, 'account');
+await send(user, 'admin/users', undefined, 401, 'get');
+const users = await send(
+  admin,
+  'admin/users?pageSize=1&role=user&search=09123456789',
+  undefined,
+  200,
+  'get',
+);
+assert.equal(users.total, 1);
+const profile = await send(
+  admin,
+  'admin/users/' + users.items[0].id,
+  undefined,
+  200,
+  'get',
+);
+assert.equal(profile.birthdate, '1990-01-01');
+assert.equal(profile.phoneNumber, '+989123456789');
+assert.equal('password_hash' in profile, false);
+await send(admin, 'admin/users/roles', undefined, 200, 'get');
+await send(admin, 'admin/users?pageSize=101', undefined, 400, 'get');
 await send(user, 'admin/users/roles', undefined, 401, 'get');
 const body = {
   role: 'business',

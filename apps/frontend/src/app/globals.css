@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  --primary: #20fa6f;
+  --primary-deep: #11cc55;
+  --primary-mild: #60fc99;
+  --primary-subtle: #20fa6f1a;
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-iransans), sans-serif;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+button.bg-primary,
+a.bg-primary {
+  color: #052511;
+}
+.light .text-primary {
+  color: #006e30;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-iransans), sans-serif;
+}
+
+.ecme-admin,
+.ecme-admin .font-sans {
+  font-family: var(--font-iransans), sans-serif;
+}

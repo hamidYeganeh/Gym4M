@@ -39,4 +39,4 @@ yarn-error.log*
 
 
 # Ecme template sources
-/apps/website/src/ecme/
+/apps/frontend/src/ecme/

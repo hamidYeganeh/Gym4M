@@ -7,7 +7,7 @@ Use the website origin for browser requests. Send JSON and the header `X-Gym4Me-
 - Admins use /admin/auth/sign-in with a username or verified mobile number and password. Provision the initial Argon2id password hash and optional lowercase username in auth_users. Admin SMS is for recovery only.
 - Business owners use /business/auth/sign-in with a phone and password or /business/auth/otp for SMS. A first OTP login without a password opens /business/auth/set-password. Setup sessions cannot access the dashboard.
 - Both portals have /auth/forgot-password and /auth/reset-password beneath their respective roots. Short paths such as /admin/forgot-password and /business/set-password redirect to the auth paths.
-- The admin dashboard links to /admin/users/roles. The Ecme source directory is ignored by Git. Keep the existing adapted template at apps/website/src/ecme on build machines.
+- The admin dashboard links to /admin/users/roles. The Ecme source directory is ignored by Git. Keep the existing adapted template at apps/frontend/src/ecme on build machines.
 
 ## Authentication endpoints
 
@@ -46,7 +46,7 @@ Run `npm run test:roles -w backend` to exercise migrations, applications, decisi
 
 1. Apply [001-auth.sql](../apps/backend/migrations/001-auth.sql) then [002-roles.sql](../apps/backend/migrations/002-roles.sql) to the PostgreSQL database and set `DATABASE_URL` for the backend. Provision each profile through a controlled database process with a normalized Iranian mobile number and the required role. Leave `password_hash` null for business SMS-based first sign-in only.
 2. Set independent `AUTH_JWT_SECRET` and `AUTH_OTP_SECRET` values of at least 32 bytes. Set `KAVENEGAR_API_KEY` and configure the [Kavenegar verification templates](kavenegar-fa.md).
-3. Start the website with `AUTH_BACKEND_ORIGIN` set to the NestJS origin, for example `http://127.0.0.1:3000`. If NestJS uses port 3000, run `npm run dev -w website -- --port 3001`. Use HTTPS for the browser origin in production. For local HTTP only, the backend accepts `AUTH_INSECURE_LOCAL_COOKIE=true`.
+3. Run `npm run dev` from the repository root. The frontend listens on port 5030 and forwards API traffic to the backend on port 5038. Set `AUTH_BACKEND_ORIGIN` before building to use a different backend origin. Use HTTPS for the browser origin in production. For local HTTP only, the backend accepts `AUTH_INSECURE_LOCAL_COOKIE=true`.
 4. When a controlled reverse proxy forwards requests, set backend `AUTH_TRUST_PROXY` to the proxy addresses or CIDRs so IP throttling identifies clients. Keep the backend private and configure the proxy to sanitize forwarded headers.
 5. Periodically prune expired sessions and challenges, and rate events older than one hour. Use `@RequireRole` on protected NestJS handlers. The website guard controls page navigation.
 

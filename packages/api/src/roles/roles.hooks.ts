@@ -1,5 +1,6 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usersKeys } from "../users/users.keys";
 import { rolesClient } from "./roles.client";
 import { rolesKeys } from "./roles.keys";
 import type { RoleDecisionPayload, RoleFilters } from "./roles.dto";
@@ -36,6 +37,7 @@ export function useRoleDecision(id: string) {
     },
     onSettled: async () => {
       await Promise.all([
+        client.invalidateQueries({ queryKey: usersKeys.all }),
         client.invalidateQueries({ queryKey: rolesKeys.all }),
         client.invalidateQueries({ queryKey: notificationsKeys.inbox }),
       ]);

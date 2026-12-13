@@ -1,0 +1,49 @@
+"use client";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { messages as t } from "../../messages";
+import { SubmitButton } from "../../components/SubmitButton";
+import { AuthField } from "../../components/AuthField";
+
+import { useAuthSubmission } from "../../hooks/useAuthSubmission";
+import { schema } from "./OtpForm.schema";
+import { toCommand } from "./OtpForm.mappers";
+import type { OtpFormProps } from "./OtpForm.types";
+export function OtpForm({
+  challengeId,
+  resending,
+  resend,
+  seconds,
+}: OtpFormProps) {
+  const { submit, pending, error } = useAuthSubmission("business");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(schema) });
+  const onSubmit = handleSubmit((values) =>
+    submit(toCommand(values, challengeId)),
+  );
+  return (
+    <form noValidate onSubmit={onSubmit}>
+      <fieldset disabled={pending || resending} className="space-y-5">
+        <AuthField
+          registration={register("code")}
+          label={t.code}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          error={errors.code?.message}
+        />
+        <SubmitButton pending={pending} error={error} label={t.verify} />
+        <button
+          className="block mx-auto text-primary font-semibold"
+          type="button"
+          disabled={seconds > 0}
+          onClick={resend}
+        >
+          {t.resend} {seconds || ""}
+        </button>
+      </fieldset>
+    </form>
+  );
+}
