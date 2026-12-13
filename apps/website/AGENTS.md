@@ -36,3 +36,14 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Forms and hooks
+
+Place each first-party form in its own folder. Use `FormName.tsx` for the
+component, `FormName.schema.ts` for Zod validation, `FormName.types.ts` for
+form and payload types, and `FormName.mappers.ts` for API payload adapters.
+Infer field types from the schema when possible. Keep localized validation
+messages in the schema and exclude presentation-only fields from API payloads.
+
+Keep form rendering in components. Move reusable stateful behavior such as
+countdowns into hooks, and use feature hooks to coordinate multi-step forms.

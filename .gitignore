@@ -37,5 +37,6 @@ yarn-error.log*
 .DS_Store
 *.pem
 
+
 # Ecme template sources
-ecme/
+/apps/website/src/ecme/

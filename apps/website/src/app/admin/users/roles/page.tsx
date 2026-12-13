@@ -1,80 +1,38 @@
 "use client";
 import { useState, useRef } from "react";
-import useSWR from "swr";
+import {
+  useRoleRequests,
+  useRoleDetails,
+  useRoleDecision,
+} from "@repo/api/roles/roles.hooks";
+import type { RoleFilters } from "@repo/api/roles/roles.dto";
+import { ApiError } from "@repo/api/http";
 import Button from "@repo/ui/kit/Button";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { RoleRejectionForm } from "@/components/admin/RoleRejectionForm/RoleRejectionForm";
+import type { RoleDecisionPayload } from "@/components/admin/RoleRejectionForm/RoleRejectionForm.types";
 
-type Row = {
-  id: string;
-  name: string;
-  role: string;
-  submittedAt: string;
-  status: string;
-};
-type Details = Row & {
-  phoneNumber: string;
-  description: string;
-  decidedAt?: string;
-  reviewer?: string;
-  reason?: string;
-};
-const api = "/api/v1/admin/users/roles";
-async function load(url: string) {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw Error();
-  return response.json();
-}
 export default function Page() {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("pending");
-  const [role, setRole] = useState("");
+  const [status, setStatus] = useState<RoleFilters["status"]>("pending");
+  const [role, setRole] = useState<RoleFilters["role"]>("");
   const [id, setId] = useState("");
   const [reject, setReject] = useState(false);
   const [notice, setNotice] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { mutateAsync, isPending: saving } = useRoleDecision(id);
   const modal = useRef<HTMLDialogElement>(null);
-  const list = useSWR<Row[]>(
-    api + "?page=" + page + "&status=" + status + (role ? "&role=" + role : ""),
-    load,
-  );
-  const details = useSWR<Details>(id ? api + "/" + id : null, load);
+  const list = useRoleRequests({ page, status, role });
+  const details = useRoleDetails(id);
   const item = details.data;
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(
-      z.object({
-        reason: z.string().trim().min(1, "Enter a rejection reason.").max(500),
-      }),
-    ),
-  });
-  async function decide(reason?: string) {
-    setSaving(true);
+  async function decide(payload: RoleDecisionPayload) {
     try {
-      const res = await fetch(api + "/" + id, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", "X-Gym4Me-Auth": "1" },
-        body: JSON.stringify({
-          status: reason ? "rejected" : "accepted",
-          reason,
-        }),
-      });
-      if (!res.ok && res.status !== 409) throw Error();
+      await mutateAsync(payload);
+      setNotice("Decision recorded.");
+    } catch (error) {
       setNotice(
-        res.ok
-          ? "Decision recorded."
-          : "The request changed. Review the current details.",
+        error instanceof ApiError && error.status === 409
+          ? "The request changed. Review the current details."
+          : "Unable to verify the decision. Refresh before retrying.",
       );
-      await Promise.all([details.mutate(), list.mutate()]);
-    } catch {
-      setNotice("Unable to verify the decision. Refresh before retrying.");
-    } finally {
-      setSaving(false);
     }
   }
   return (
@@ -89,7 +47,7 @@ export default function Page() {
           className="bg-white p-3 rounded-xl"
           value={status}
           onChange={(e) => {
-            setStatus(e.target.value);
+            setStatus(e.target.value as RoleFilters["status"]);
             setPage(1);
           }}
         >
@@ -102,7 +60,7 @@ export default function Page() {
           className="bg-white p-3 rounded-xl"
           value={role}
           onChange={(e) => {
-            setRole(e.target.value);
+            setRole(e.target.value as RoleFilters["role"]);
             setPage(1);
           }}
         >
@@ -126,7 +84,6 @@ export default function Page() {
               onClick={() => {
                 setId(row.id);
                 setReject(false);
-                reset();
                 setNotice("");
                 modal.current?.showModal();
               }}
@@ -180,30 +137,13 @@ export default function Page() {
             {item.reason && <p>{item.reason}</p>}
             {item.status === "pending" &&
               (reject ? (
-                <form
-                  className="space-y-3"
-                  onSubmit={handleSubmit((v) => decide(v.reason))}
-                >
-                  <label htmlFor="reason">
-                    Rejection reason will be sent by SMS
-                  </label>
-                  <textarea
-                    className="border rounded-xl w-full p-3"
-                    id="reason"
-                    maxLength={500}
-                    {...register("reason")}
-                  />
-                  <p role="alert">{errors.reason?.message}</p>
-                  <Button disabled={saving} type="submit" variant="solid">
-                    Confirm rejection
-                  </Button>
-                </form>
+                <RoleRejectionForm saving={saving} onSubmit={decide} />
               ) : (
                 <div className="flex gap-3">
                   <Button
                     variant="solid"
                     disabled={saving}
-                    onClick={() => decide()}
+                    onClick={() => decide({ status: "accepted" })}
                   >
                     Accept
                   </Button>

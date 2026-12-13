@@ -1,4 +1,4 @@
-import { AuthForm } from "@/components/auth/auth-form";
+import { AuthForm } from "@/components/auth/AuthForm/AuthForm";
 
 export default async function Page({
   searchParams,
