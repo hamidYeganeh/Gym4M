@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
-import LayoutBase from "@/ecme/components/template/LayoutBase";
-import { LAYOUT_STACKED_SIDE } from "@/ecme/constants/theme.constant";
+import LayoutBase from "@/components/template/LayoutBase";
+import { LAYOUT_STACKED_SIDE } from "@/constants/theme.constant";
 import { PageTransition } from "@/components/animate-ui/components/page-transition";
 
 export function StackedLayout({

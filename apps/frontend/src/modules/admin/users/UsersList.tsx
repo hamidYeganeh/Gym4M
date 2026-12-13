@@ -1,9 +1,11 @@
-import { Link } from "react-router";
+"use client";
+
+import Link from 'next/link';
 import type { ColumnDef } from "@tanstack/react-table";
 import Input from "@repo/ui/kit/Input";
-import Container from "@/ecme/components/shared/Container";
-import AdaptiveCard from "@/ecme/components/shared/AdaptiveCard";
-import DataTable from "@/ecme/components/shared/DataTable";
+import Container from "@/components/shared/Container";
+import AdaptiveCard from "@/components/shared/AdaptiveCard";
+import DataTable from "@/components/shared/DataTable";
 import type { UserSummary, UsersFilters } from "@repo/api/users/users.dto";
 import { UserIdentity, UserRoles, roleNames } from "./UserIdentity";
 import { useUsersList } from "./useUsersList";
@@ -13,7 +15,7 @@ const columns: ColumnDef<UserSummary>[] = [
     id: "name",
     header: "نام و نام خانوادگی",
     cell: ({ row }) => (
-      <Link to={"/users/" + row.original.id}>
+      <Link href={"/admin/users/" + row.original.id}>
         <UserIdentity user={row.original} />
       </Link>
     ),
@@ -34,7 +36,7 @@ const columns: ColumnDef<UserSummary>[] = [
     cell: ({ row }) => (
       <Link
         className="font-semibold text-primary whitespace-nowrap"
-        to={"/users/" + row.original.id}
+        href={"/admin/users/" + row.original.id}
       >
         مشاهده جزئیات
       </Link>
@@ -57,7 +59,7 @@ export default function UsersList() {
                 </span>
               )}
             </h3>
-            <Link to="/users/roles" className="text-primary font-semibold">
+            <Link href="/admin/users/roles" className="text-primary font-semibold">
               درخواست‌های نقش
             </Link>
           </div>

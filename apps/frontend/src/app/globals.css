@@ -35,7 +35,7 @@ body {
   font-family: var(--font-iransans), sans-serif;
 }
 
-.ecme-admin,
-.ecme-admin .font-sans {
+.portal,
+.portal .font-sans {
   font-family: var(--font-iransans), sans-serif;
 }

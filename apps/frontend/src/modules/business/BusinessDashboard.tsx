@@ -5,7 +5,7 @@ import { PiHouseDuotone } from "react-icons/pi";
 import { useSession } from "@repo/api/auth/auth.hooks";
 import { PortalSignOut } from "@/features/auth/components/PortalSignOut";
 import { StackedLayout } from "@/components/StackedLayout";
-import Header from "@/ecme/components/template/Header";
+import Header from "@/components/template/Header";
 function BusinessNavigation() {
   return (
     <aside className="hidden lg:flex border-e bg-white dark:bg-gray-900">

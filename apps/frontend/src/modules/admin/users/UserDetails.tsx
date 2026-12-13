@@ -1,6 +1,8 @@
-import { Link, useParams } from "react-router";
-import Container from "@/ecme/components/shared/Container";
-import AdaptiveCard from "@/ecme/components/shared/AdaptiveCard";
+"use client";
+
+import Link from 'next/link';
+import Container from "@/components/shared/Container";
+import AdaptiveCard from "@/components/shared/AdaptiveCard";
 import { useUserDetails } from "@repo/api/users/users.hooks";
 import { ApiError } from "@repo/api/http";
 import { UserIdentity, UserRoles } from "./UserIdentity";
@@ -33,9 +35,8 @@ function UserProfile({ user }: { user: Profile }) {
     </div>
   );
 }
-export default function UserDetails() {
-  const { userId } = useParams();
-  const { data, error, isPending, refetch } = useUserDetails(userId ?? "");
+export default function UserDetails({ userId }: { userId: string }) {
+  const { data, error, isPending, refetch } = useUserDetails(userId);
   const missing =
     error instanceof ApiError && [400, 404].includes(error.status);
   return (
@@ -44,7 +45,7 @@ export default function UserDetails() {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h3>جزئیات کاربر</h3>
-            <Link to="/users" className="text-primary font-semibold">
+            <Link href="/admin/users" className="text-primary font-semibold">
               بازگشت به کاربران
             </Link>
           </div>

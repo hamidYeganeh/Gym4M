@@ -1,6 +1,6 @@
 import { PageTransition } from "@/components/animate-ui/components/page-transition";
 import type { ReactNode } from "react";
-import Side from "@/ecme/components/layouts/AuthLayout/Side";
+import Side from "@/components/layouts/AuthLayout/Side";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (

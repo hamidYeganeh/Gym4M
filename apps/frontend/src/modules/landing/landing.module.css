@@ -1,0 +1,27 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --line: color-mix(in srgb, var(--foreground) 5%, transparent);
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 50px 50px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 50px 50px,
+    radial-gradient(ellipse at 50% 53%, var(--primary-subtle), transparent 65%);
+  mask-image: linear-gradient(black, transparent 95%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero > div {
+    animation: reveal 550ms ease-out both;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}

@@ -42,3 +42,5 @@ next-env.d.ts
 
 # Ecme template sources
 /ecme
+/public/ecme/
+/public/ecme-favicon.ico

@@ -1,5 +1,5 @@
 import Input from "@repo/ui/kit/Input";
-import PasswordInput from "@/ecme/components/shared/PasswordInput";
+import PasswordInput from "@/components/shared/PasswordInput";
 import type { HTMLAttributes } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 export function AuthField({
