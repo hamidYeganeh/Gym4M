@@ -8,17 +8,17 @@
 
 هر سطر نام الگو و متن پیشنهادی برای ثبت بعدی در پنل است. %token شناسه پیگیری هشت‌کاراکتری است و کد ورود نیست.
 
-| نام | متن |
-|---|---|
-| GymRoleApproved | Gym4Me درخواست نقش شما تأیید شد. پیگیری %token |
-| GymRoleRejected | Gym4Me درخواست نقش شما رد شد. پیگیری %token |
-| GymBookingConfirmed | Gym4Me رزرو شما قطعی شد. پیگیری %token |
-| GymBookingCancelled | Gym4Me رزرو شما لغو شد. پیگیری %token |
-| GymBookingReminder | Gym4Me تا شروع سانس شما حداکثر یک ساعت مانده است. پیگیری %token |
-| GymPaymentSuccess | Gym4Me پرداخت شما تأیید شد. پیگیری %token |
-| GymRefundSuccess | Gym4Me بازگشت وجه شما ثبت شد. پیگیری %token |
-| GymCoachInvite | Gym4Me برای همکاری با یک باشگاه دعوت شده‌اید. پیگیری %token |
-| GymPlanReady | Gym4Me برنامه تمرین جدید شما آماده است. پیگیری %token |
+| نام                 | متن                                                             |
+| ------------------- | --------------------------------------------------------------- |
+| GymRoleApproved     | Gym4Me درخواست نقش شما تأیید شد. پیگیری %token                  |
+| GymRoleRejected     | Gym4Me درخواست نقش شما رد شد. پیگیری %token                     |
+| GymBookingConfirmed | Gym4Me رزرو شما قطعی شد. پیگیری %token                          |
+| GymBookingCancelled | Gym4Me رزرو شما لغو شد. پیگیری %token                           |
+| GymBookingReminder  | Gym4Me تا شروع سانس شما حداکثر یک ساعت مانده است. پیگیری %token |
+| GymPaymentSuccess   | Gym4Me پرداخت شما تأیید شد. پیگیری %token                       |
+| GymRefundSuccess    | Gym4Me بازگشت وجه شما ثبت شد. پیگیری %token                     |
+| GymCoachInvite      | Gym4Me برای همکاری با یک باشگاه دعوت شده‌اید. پیگیری %token     |
+| GymPlanReady        | Gym4Me برنامه تمرین جدید شما آماده است. پیگیری %token           |
 
 بعد از تأیید الگوها GYM_EVENT_SMS=true و KAVENEGAR_API_KEY را در محیط سرور تنظیم کنید. این گزینه فقط برای رویدادهای جدید است. [سه الگوی ورود](./kavenegar-fa.md) به این گزینه وابسته نیستند. کد ورود و بازیابی هرگز در اعلان‌ها درج نمی‌شود.
 

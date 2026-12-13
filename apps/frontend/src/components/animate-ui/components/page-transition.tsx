@@ -1,30 +1,30 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { usePathname } from 'next/navigation';
-import type { TargetAndTransition } from 'motion/react';
-import { AnimateView } from 'motion/react-animate-view';
+import * as React from "react";
+import { usePathname } from "next/navigation";
+import type { TargetAndTransition } from "motion/react";
+import { AnimateView } from "motion/react-animate-view";
 
 import {
   blur,
   ease,
   useShouldReduceMotion,
-} from '@animate-ui/react/utils/motion';
+} from "@animate-ui/react/utils/motion";
 
 type PageTransitionEffect =
-  | 'fade'
-  | 'slide'
-  | 'push'
-  | 'zoom'
-  | 'iris'
-  | 'wipe'
-  | 'bands'
-  | 'stack'
-  | 'flow'
-  | 'chop'
-  | 'random';
+  | "fade"
+  | "slide"
+  | "push"
+  | "zoom"
+  | "iris"
+  | "wipe"
+  | "bands"
+  | "stack"
+  | "flow"
+  | "chop"
+  | "random";
 
-type Effect = Exclude<PageTransitionEffect, 'random'>;
+type Effect = Exclude<PageTransitionEffect, "random">;
 
 type Frame = {
   width: number;
@@ -45,7 +45,7 @@ const BAND_STAGGER = 0.12;
 const BAND_FRAMES = 16;
 
 const still = (duration: number): TargetAndTransition => ({
-  transform: ['none', 'none'],
+  transform: ["none", "none"],
   transition: { duration },
 });
 
@@ -71,15 +71,15 @@ function bandFrames(back: boolean, { top, bottom }: Frame) {
         `${edge}% ${to}px`,
       );
     }
-    return `polygon(${points.join(', ')})`;
+    return `polygon(${points.join(", ")})`;
   });
 }
 
 const CLIP =
-  ':root[data-page-transition]::view-transition-old(root){display:none}:root[data-page-transition]::view-transition-new(root){animation:none}' +
-  '::view-transition-image-pair(*.page-transition){overflow:clip}' +
-  '::view-transition-group(*.page-transition-shared){z-index:1;overflow:clip}' +
-  '::view-transition-old(*.page-transition-shared),::view-transition-new(*.page-transition-shared){height:100%;object-fit:cover}';
+  ":root[data-page-transition]::view-transition-old(root){display:none}:root[data-page-transition]::view-transition-new(root){animation:none}" +
+  "::view-transition-image-pair(*.page-transition){overflow:clip}" +
+  "::view-transition-group(*.page-transition-shared){z-index:1;overflow:clip}" +
+  "::view-transition-old(*.page-transition-shared),::view-transition-new(*.page-transition-shared){height:100%;object-fit:cover}";
 
 const SHARE = { duration: 0.45, ease: ease.resize };
 
@@ -92,7 +92,7 @@ let marks = 0;
 function markRoot() {
   const root = document.documentElement;
   const mark = ++marks;
-  root.setAttribute('data-page-transition', '');
+  root.setAttribute("data-page-transition", "");
   const transition = (
     document as Document & { activeViewTransition?: ViewTransition | null }
   ).activeViewTransition;
@@ -105,7 +105,7 @@ function markRoot() {
             .filter((animation) =>
               (
                 animation.effect as KeyframeEffect | null
-              )?.pseudoElement?.startsWith('::view-transition'),
+              )?.pseudoElement?.startsWith("::view-transition"),
             )
             .map((animation) => animation.finished),
         ),
@@ -113,7 +113,7 @@ function markRoot() {
   void done
     .catch(() => {})
     .finally(() => {
-      if (mark === marks) root.removeAttribute('data-page-transition');
+      if (mark === marks) root.removeAttribute("data-page-transition");
     });
 }
 
@@ -124,8 +124,8 @@ function morphRadius(name: string, from: string | undefined, to: string) {
     {
       pseudoElement: `::view-transition-group(${name})`,
       duration: SHARE.duration * 1000,
-      easing: `cubic-bezier(${SHARE.ease.join(',')})`,
-      fill: 'both',
+      easing: `cubic-bezier(${SHARE.ease.join(",")})`,
+      fill: "both",
     },
   );
   const transition = (
@@ -143,12 +143,12 @@ const EFFECTS: Record<
   fade: () => ({
     enter: {
       opacity: [0, 1],
-      filter: [blur.panel, 'blur(0px)'],
+      filter: [blur.panel, "blur(0px)"],
       transition: { duration: 0.3, ease: ease.out },
     },
     exit: {
       opacity: [1, 0],
-      filter: ['blur(0px)', blur.panel],
+      filter: ["blur(0px)", blur.panel],
       transition: { duration: 0.15, ease: ease.leave },
     },
   }),
@@ -157,12 +157,12 @@ const EFFECTS: Record<
     return {
       enter: {
         opacity: [0, 1],
-        transform: [`translateY(${from}px)`, 'none'],
+        transform: [`translateY(${from}px)`, "none"],
         transition: { duration: 0.22, ease: ease.out },
       },
       exit: {
         opacity: [1, 0],
-        transform: ['none', `translateY(${-from}px)`],
+        transform: ["none", `translateY(${-from}px)`],
         transition: { duration: 0.14, ease: ease.leave },
       },
     };
@@ -171,11 +171,11 @@ const EFFECTS: Record<
     const from = back ? -100 : 100;
     return {
       enter: {
-        transform: [`translateX(${from}%)`, 'none'],
+        transform: [`translateX(${from}%)`, "none"],
         transition: { duration: 0.5, ease: ease.inOut },
       },
       exit: {
-        transform: ['none', `translateX(${-from}%)`],
+        transform: ["none", `translateX(${-from}%)`],
         transition: { duration: 0.5, ease: ease.inOut },
       },
     };
@@ -183,13 +183,13 @@ const EFFECTS: Record<
   zoom: (_, enter, exit) => ({
     enter: {
       opacity: [0, 1],
-      transform: ['scale(0.94)', 'none'],
+      transform: ["scale(0.94)", "none"],
       transformOrigin: [middle(enter), middle(enter)],
       transition: { duration: 0.4, ease: ease.out },
     },
     exit: {
       opacity: [1, 0],
-      transform: ['none', 'scale(1.04)'],
+      transform: ["none", "scale(1.04)"],
       transformOrigin: [middle(exit), middle(exit)],
       transition: { duration: 0.2, ease: ease.leave },
     },
@@ -212,18 +212,18 @@ const EFFECTS: Record<
   },
   wipe: (back) => ({
     enter: {
-      clipPath: [back ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)', 'inset(0)'],
+      clipPath: [back ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)", "inset(0)"],
       transition: { duration: 0.5, ease: ease.resize },
     },
     exit: {
-      transform: ['none', `translateX(${back ? 8 : -8}%)`],
+      transform: ["none", `translateX(${back ? 8 : -8}%)`],
       transition: { duration: 0.5, ease: ease.resize },
     },
   }),
   bands: (back, enter) => ({
     enter: {
       clipPath: bandFrames(back, enter),
-      transition: { duration: 0.7, ease: 'linear' },
+      transition: { duration: 0.7, ease: "linear" },
     },
     exit: still(0.7),
   }),
@@ -231,11 +231,11 @@ const EFFECTS: Record<
     const distance = enter.bottom - enter.top;
     return {
       enter: {
-        transform: [`translateY(${back ? -distance : distance}px)`, 'none'],
+        transform: [`translateY(${back ? -distance : distance}px)`, "none"],
         transition: { duration: 0.5, ease: ease.resize },
       },
       exit: {
-        transform: ['none', 'scale(0.94)'],
+        transform: ["none", "scale(0.94)"],
         transformOrigin: [middle(exit), middle(exit)],
         opacity: [1, 0.6],
         transition: { duration: 0.5, ease: ease.resize },
@@ -247,14 +247,14 @@ const EFFECTS: Record<
     return {
       enter: {
         opacity: [0, 1],
-        transform: [`translateX(${from}%)`, 'none'],
-        filter: ['blur(12px)', 'blur(0px)'],
+        transform: [`translateX(${from}%)`, "none"],
+        filter: ["blur(12px)", "blur(0px)"],
         transition: { duration: 0.35, ease: ease.out },
       },
       exit: {
         opacity: [1, 0],
-        transform: ['none', `translateX(${-from}%)`],
-        filter: ['blur(0px)', 'blur(12px)'],
+        transform: ["none", `translateX(${-from}%)`],
+        filter: ["blur(0px)", "blur(12px)"],
         transition: { duration: 0.25, ease: ease.leave },
       },
     };
@@ -273,7 +273,7 @@ const EFFECTS: Record<
       transition: { duration: 0.55, ease: ease.inOut },
     },
     exit: {
-      transform: ['none', `translateX(${back ? 6 : -6}%)`],
+      transform: ["none", `translateX(${back ? 6 : -6}%)`],
       transition: { duration: 0.55, ease: ease.inOut },
     },
   }),
@@ -306,19 +306,19 @@ function backgroundOf(element: HTMLElement) {
     node = node.parentElement
   ) {
     const color = getComputedStyle(node).backgroundColor;
-    if (color !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(color))
+    if (color !== "transparent" && !/rgba\(.*,\s*0\)$/.test(color))
       return color;
   }
-  return 'canvas';
+  return "canvas";
 }
 
 function clipRadius(element: HTMLElement) {
   const own = getComputedStyle(element).borderRadius;
-  if (own !== '0px') return own;
+  if (own !== "0px") return own;
   let parent = element.parentElement;
-  while (parent && getComputedStyle(parent).overflow === 'visible')
+  while (parent && getComputedStyle(parent).overflow === "visible")
     parent = parent.parentElement;
-  if (!parent) return '0px';
+  if (!parent) return "0px";
   const style = getComputedStyle(parent);
   const outer = parent.getBoundingClientRect();
   const rect = element.getBoundingClientRect();
@@ -333,7 +333,7 @@ function clipRadius(element: HTMLElement) {
     left: rect.left - (outer.left + left) < 1,
   };
   const corner = (radius: string, a: boolean, b: boolean, border: number) =>
-    a && b ? `${Math.max(0, parseFloat(radius) - border)}px` : '0px';
+    a && b ? `${Math.max(0, parseFloat(radius) - border)}px` : "0px";
   return [
     corner(
       style.borderTopLeftRadius,
@@ -359,16 +359,16 @@ function clipRadius(element: HTMLElement) {
       touches.left,
       Math.max(bottom, left),
     ),
-  ].join(' ');
+  ].join(" ");
 }
 
-type PageTransitionProps = React.ComponentProps<'div'> & {
+type PageTransitionProps = React.ComponentProps<"div"> & {
   effect?: PageTransitionEffect;
   pageKey?: React.Key;
 };
 
 function PageTransition({
-  effect = 'fade',
+  effect = "fade",
   pageKey,
   ref,
   children,
@@ -384,13 +384,13 @@ function PageTransition({
     undefined,
   );
   const exitRef = React.useRef<Frame | undefined>(undefined);
-  const effectRef = React.useRef<Effect>('fade');
+  const effectRef = React.useRef<Effect>("fade");
   const id = React.useId();
-  const className = `page-transition-${id.replace(/[^a-z0-9]/gi, '')}`;
+  const className = `page-transition-${id.replace(/[^a-z0-9]/gi, "")}`;
 
   React.useLayoutEffect(() => {
     effectRef.current =
-      effect === 'random' ? pickEffect(effectRef.current) : effect;
+      effect === "random" ? pickEffect(effectRef.current) : effect;
   }, [effect, key]);
 
   const refreshStyle = () => {
@@ -411,11 +411,11 @@ function PageTransition({
           : undefined;
       exitRef.current = frameOf(localRef.current, pointRef.current);
     };
-    document.addEventListener('pointerdown', onInput, true);
-    document.addEventListener('keydown', onInput, true);
+    document.addEventListener("pointerdown", onInput, true);
+    document.addEventListener("keydown", onInput, true);
     return () => {
-      document.removeEventListener('pointerdown', onInput, true);
-      document.removeEventListener('keydown', onInput, true);
+      document.removeEventListener("pointerdown", onInput, true);
+      document.removeEventListener("keydown", onInput, true);
     };
   }, []);
 
@@ -424,8 +424,8 @@ function PageTransition({
     refreshStyle();
     const named = types.find((type): type is Effect => type in EFFECTS);
     const enter = frameOf(localRef.current!, pointRef.current);
-    return EFFECTS[reduce ? 'fade' : (named ?? effectRef.current)](
-      types.includes('nav-back'),
+    return EFFECTS[reduce ? "fade" : (named ?? effectRef.current)](
+      types.includes("nav-back"),
       enter,
       exitRef.current ?? enter,
     );
@@ -456,7 +456,7 @@ function PageTransition({
   );
 }
 
-type PageTransitionSharedProps = React.ComponentProps<'div'> & {
+type PageTransitionSharedProps = React.ComponentProps<"div"> & {
   name: string;
 };
 
@@ -480,7 +480,7 @@ function PageTransitionShared({
       name={name}
       transition={SHARE}
       onAnimationStart={(_, type) => {
-        if (type === 'share' && localRef.current)
+        if (type === "share" && localRef.current)
           morphRadius(
             name,
             fromRef.current,
@@ -493,7 +493,7 @@ function PageTransitionShared({
         data-slot="page-transition-shared"
         {...props}
         style={{
-          viewTransitionClass: 'page-transition-shared',
+          viewTransitionClass: "page-transition-shared",
           ...props.style,
         }}
       />

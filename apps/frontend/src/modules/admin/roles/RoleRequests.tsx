@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link"
+import Link from "next/link";
 import { useState, useRef } from "react";
 import {
   useRoleRequests,
@@ -45,7 +45,11 @@ export default function RoleRequests() {
   }
   return (
     <main className="container mx-auto p-6 space-y-6">
-      <Link transitionTypes={["nav-back"]} href="/admin" className="text-primary">
+      <Link
+        transitionTypes={["nav-back"]}
+        href="/admin"
+        className="text-primary"
+      >
         بازگشت به داشبورد
       </Link>
       <h2>درخواست‌های نقش</h2>

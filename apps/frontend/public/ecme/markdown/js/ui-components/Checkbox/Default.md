@@ -1,19 +1,19 @@
 ```jsx
-import Checkbox from '@/components/ui/Checkbox'
+import Checkbox from "@/components/ui/Checkbox";
 
 const Default = () => {
-    const onCheck = (value, e) => {
-        console.log(value, e)
-    }
+  const onCheck = (value, e) => {
+    console.log(value, e);
+  };
 
-    return (
-        <div>
-            <Checkbox defaultChecked onChange={onCheck}>
-                Checkbox
-            </Checkbox>
-        </div>
-    )
-}
+  return (
+    <div>
+      <Checkbox defaultChecked onChange={onCheck}>
+        Checkbox
+      </Checkbox>
+    </div>
+  );
+};
 
-export default Default
+export default Default;
 ```

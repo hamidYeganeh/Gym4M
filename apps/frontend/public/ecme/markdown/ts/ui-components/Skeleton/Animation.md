@@ -1,9 +1,9 @@
 ```jsx
-import Skeleton from '@/components/ui/Skeleton'
+import Skeleton from "@/components/ui/Skeleton";
 
 const Animation = () => {
-    return <Skeleton animation={false} />
-}
+  return <Skeleton animation={false} />;
+};
 
-export default Animation
+export default Animation;
 ```

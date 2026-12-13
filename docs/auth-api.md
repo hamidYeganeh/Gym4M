@@ -13,16 +13,16 @@ Use the website origin for browser requests. Send JSON and the header `X-Gym4Me-
 
 Use /api/v1/{domain}/auth as the prefix.
 
-| Method and suffix | Domains | JSON fields |
-| --- | --- | --- |
-| POST /login | admin, business | phoneNumber and password. Admin can substitute username for phoneNumber |
-| POST /otp | account, business | phoneNumber |
-| POST /otp/confirm | account, business | challengeId and code |
-| POST /set-password | business | newPassword with a setup cookie |
-| POST /forgot-password | admin, business | phoneNumber |
-| POST /reset-password | admin, business | challengeId, code and newPassword |
-| GET /session | all | Returns user and requiresPasswordSetup |
-| POST /logout | all | Revokes the session |
+| Method and suffix     | Domains           | JSON fields                                                             |
+| --------------------- | ----------------- | ----------------------------------------------------------------------- |
+| POST /login           | admin, business   | phoneNumber and password. Admin can substitute username for phoneNumber |
+| POST /otp             | account, business | phoneNumber                                                             |
+| POST /otp/confirm     | account, business | challengeId and code                                                    |
+| POST /set-password    | business          | newPassword with a setup cookie                                         |
+| POST /forgot-password | admin, business   | phoneNumber                                                             |
+| POST /reset-password  | admin, business   | challengeId, code and newPassword                                       |
+| GET /session          | all               | Returns user and requiresPasswordSetup                                  |
+| POST /logout          | all               | Revokes the session                                                     |
 
 Challenges return 202 with challengeId. Reset returns 204 and revokes existing sessions across all domains. The older /forgot-password/confirm endpoint remains supported.
 
@@ -31,7 +31,14 @@ Challenges return 202 with challengeId. Reset returns 204 and revokes existing s
 Use account OTP with an existing user account. POST /api/v1/account/roles accepts this body.
 
 ```json
-{"role":"business","info":{"name":"Example Gym","phoneNumber":"09123456789","description":"Owner of Example Gym"}}
+{
+  "role": "business",
+  "info": {
+    "name": "Example Gym",
+    "phoneNumber": "09123456789",
+    "description": "Owner of Example Gym"
+  }
+}
 ```
 
 The verified phone must match. A duplicate pending request or existing role returns 409. Rejected applicants may reapply. Coach applications use role coach.

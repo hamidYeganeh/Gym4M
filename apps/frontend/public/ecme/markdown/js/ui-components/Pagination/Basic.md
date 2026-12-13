@@ -1,17 +1,17 @@
 ```jsx
-import Pagination from '@/components/ui/Pagination'
+import Pagination from "@/components/ui/Pagination";
 
 const Basic = () => {
-    const onPaginationChange = (page) => {
-        console.log('onPaginationChange', page)
-    }
+  const onPaginationChange = (page) => {
+    console.log("onPaginationChange", page);
+  };
 
-    return (
-        <div>
-            <Pagination onChange={onPaginationChange} />
-        </div>
-    )
-}
+  return (
+    <div>
+      <Pagination onChange={onPaginationChange} />
+    </div>
+  );
+};
 
-export default Basic
+export default Basic;
 ```

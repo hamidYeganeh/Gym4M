@@ -1,9 +1,9 @@
 ```jsx
-import Container from '@/components/shared/Container'
+import Container from "@/components/shared/Container";
 
 const Example = () => {
-    return <Container>Content</Container>
-}
+  return <Container>Content</Container>;
+};
 
-export default Example
+export default Example;
 ```

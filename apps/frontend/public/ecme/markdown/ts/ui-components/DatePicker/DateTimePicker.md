@@ -1,11 +1,11 @@
 ```jsx
-import DatePicker from '@/components/ui/DatePicker'
+import DatePicker from "@/components/ui/DatePicker";
 
-const { DateTimepicker } = DatePicker
+const { DateTimepicker } = DatePicker;
 
 const DateTimePicker = () => {
-    return <DateTimepicker placeholder="Pick date & time" />
-}
+  return <DateTimepicker placeholder="Pick date & time" />;
+};
 
-export default DateTimePicker
+export default DateTimePicker;
 ```

@@ -1,9 +1,9 @@
 ```jsx
-import SyntaxHighlighter from '@/components/shared/SyntaxHighlighter'
+import SyntaxHighlighter from "@/components/shared/SyntaxHighlighter";
 
 const Example = () => {
-    return (
-        <SyntaxHighlighter language="tsx">{`import React from 'react'
+  return (
+    <SyntaxHighlighter language="tsx">{`import React from 'react'
 		 
 const HelloWorld = () =>
 {
@@ -11,8 +11,8 @@ const HelloWorld = () =>
 }
 	
 export default HelloWorld`}</SyntaxHighlighter>
-    )
-}
+  );
+};
 
-export default Example
+export default Example;
 ```

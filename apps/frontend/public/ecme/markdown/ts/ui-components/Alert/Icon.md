@@ -1,15 +1,15 @@
 ```jsx
-import Alert from '@/components/ui/Alert'
+import Alert from "@/components/ui/Alert";
 
 const Icon = () => {
-    return (
-        <div>
-            <Alert showIcon>
-                Additional description and information about copywriting.
-            </Alert>
-        </div>
-    )
-}
+  return (
+    <div>
+      <Alert showIcon>
+        Additional description and information about copywriting.
+      </Alert>
+    </div>
+  );
+};
 
-export default Icon
+export default Icon;
 ```

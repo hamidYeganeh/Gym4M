@@ -1,9 +1,9 @@
 ```jsx
-import Slider from '@/components/ui/Slider'
+import Slider from "@/components/ui/Slider";
 
 const Basic = () => {
-    return <Slider defaultValue={60} />
-}
+  return <Slider defaultValue={60} />;
+};
 
-export default Basic
+export default Basic;
 ```

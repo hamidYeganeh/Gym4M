@@ -1,9 +1,9 @@
 ```jsx
-import Slider from '@/components/ui/Slider'
+import Slider from "@/components/ui/Slider";
 
 const Range = () => {
-    return <Slider.Range defaultValue={[20, 50]} />
-}
+  return <Slider.Range defaultValue={[20, 50]} />;
+};
 
-export default Range
+export default Range;
 ```

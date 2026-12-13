@@ -1,20 +1,20 @@
-import type { ForwardRefExoticComponent, RefAttributes } from 'react'
-import _InputGroup, { InputGroupProps } from './InputGroup'
-import Addon from './Addon'
+import type { ForwardRefExoticComponent, RefAttributes } from "react";
+import _InputGroup, { InputGroupProps } from "./InputGroup";
+import Addon from "./Addon";
 
-export type { InputGroupProps } from './InputGroup'
-export type { AddonProps } from './Addon'
+export type { InputGroupProps } from "./InputGroup";
+export type { AddonProps } from "./Addon";
 
 type CompoundedComponent = ForwardRefExoticComponent<
-    InputGroupProps & RefAttributes<HTMLDivElement>
+  InputGroupProps & RefAttributes<HTMLDivElement>
 > & {
-    Addon: typeof Addon
-}
+  Addon: typeof Addon;
+};
 
-const InputGroup = _InputGroup as CompoundedComponent
+const InputGroup = _InputGroup as CompoundedComponent;
 
-InputGroup.Addon = Addon
+InputGroup.Addon = Addon;
 
-export { InputGroup }
+export { InputGroup };
 
-export default InputGroup
+export default InputGroup;

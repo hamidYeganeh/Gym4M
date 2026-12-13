@@ -1,4 +1,7 @@
-import { sessionCookieName, serverSession } from "@/features/auth/server/session";
+import {
+  sessionCookieName,
+  serverSession,
+} from "@/features/auth/server/session";
 import { NextResponse, type NextRequest } from "next/server";
 
 const noStore = { "Cache-Control": "no-store" };

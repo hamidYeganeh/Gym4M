@@ -1,9 +1,9 @@
 ```jsx
-import TimeInput from '@/components/ui/TimeInput'
+import TimeInput from "@/components/ui/TimeInput";
 
 const Basic = () => {
-    return <TimeInput />
-}
+  return <TimeInput />;
+};
 
-export default Basic
+export default Basic;
 ```

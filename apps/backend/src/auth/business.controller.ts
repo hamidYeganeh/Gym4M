@@ -1,4 +1,12 @@
-import { Body, Controller, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Header,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { checkWrite, sessionResponse, sessionCookie } from './routes.js';
 import { challengeFrom, passwordFrom, type Input } from './dto/auth.dto.js';

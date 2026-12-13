@@ -1,13 +1,13 @@
 ```jsx
-import Upload from '@/components/ui/Upload'
+import Upload from "@/components/ui/Upload";
 
 const DragAndDrop = () => {
-    return (
-        <div>
-            <Upload draggable />
-        </div>
-    )
-}
+  return (
+    <div>
+      <Upload draggable />
+    </div>
+  );
+};
 
-export default DragAndDrop
+export default DragAndDrop;
 ```

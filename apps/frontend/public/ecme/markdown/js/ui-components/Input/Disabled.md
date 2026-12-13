@@ -1,13 +1,13 @@
 ```jsx
-import Input from '@/components/ui/Input'
+import Input from "@/components/ui/Input";
 
 const Disabled = () => {
-    return (
-        <div>
-            <Input placeholder="Disabled Input" disabled />
-        </div>
-    )
-}
+  return (
+    <div>
+      <Input placeholder="Disabled Input" disabled />
+    </div>
+  );
+};
 
-export default Disabled
+export default Disabled;
 ```

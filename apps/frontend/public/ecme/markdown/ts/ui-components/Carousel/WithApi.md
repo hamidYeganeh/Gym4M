@@ -11,7 +11,7 @@ const WithApi = () => {
 
     useEffect(() => {
         if (!api) return
-        
+
         setCount(api.scrollSnapCount)
         setCurrent(api.selectedIndex + 1)
     }, [api])

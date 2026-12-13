@@ -1,11 +1,11 @@
 ```jsx
-import DatePicker from '@/components/ui/DatePicker'
+import DatePicker from "@/components/ui/DatePicker";
 
-const { DatePickerRange } = DatePicker
+const { DatePickerRange } = DatePicker;
 
 const RangePicker = () => {
-    return <DatePickerRange placeholder="Select dates range" />
-}
+  return <DatePickerRange placeholder="Select dates range" />;
+};
 
-export default RangePicker
+export default RangePicker;
 ```

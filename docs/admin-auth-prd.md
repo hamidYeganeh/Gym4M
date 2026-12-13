@@ -15,11 +15,11 @@ The backend will implement the API in `apps/backend` using NestJS, PostgreSQL mi
 
 ## Admin pages
 
-| Page | Experience |
-| --- | --- |
-| `/admin/auth/sign-in` | Offer phone and password or phone and SMS code. Keep code entry and resend on the same page. After OTP verification, send admins without a password to `/admin/auth/set-password` and other admins to the dashboard or a validated in-app destination. |
-| `/admin/auth/forgot-password` | Collect the phone number, then collect the SMS code, new password, and password confirmation on the same page. On success, return to sign-in with a confirmation message. |
-| `/admin/auth/set-password` | Require a verified, setup-only session. Collect and confirm the first password, then start a full admin session and continue to the dashboard or a validated in-app destination. Redirect visitors without a valid setup session to sign-in. |
+| Page                          | Experience                                                                                                                                                                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/admin/auth/sign-in`         | Offer phone and password or phone and SMS code. Keep code entry and resend on the same page. After OTP verification, send admins without a password to `/admin/auth/set-password` and other admins to the dashboard or a validated in-app destination. |
+| `/admin/auth/forgot-password` | Collect the phone number, then collect the SMS code, new password, and password confirmation on the same page. On success, return to sign-in with a confirmation message.                                                                              |
+| `/admin/auth/set-password`    | Require a verified, setup-only session. Collect and confirm the first password, then start a full admin session and continue to the dashboard or a validated in-app destination. Redirect visitors without a valid setup session to sign-in.           |
 
 Show validation, loading, resend cooldown, expired-code, and retry states. Update route guards and links to the new paths. Disable demo sign-in and public sign-up in the production admin entry points.
 
@@ -27,14 +27,14 @@ Show validation, loading, resend cooldown, expired-code, and retry states. Updat
 
 All six endpoints use `POST` under `/api/v1/admin/auth`. Password confirmation is a client-side input check. The backend validates the submitted password independently.
 
-| Endpoint | JSON request | Successful outcome |
-| --- | --- | --- |
-| `/otp` | `phoneNumber` | `202` with an opaque `challengeId`. Send a sign-in code to an eligible admin. |
-| `/otp/confirm` | `challengeId`, `code` | `200` with `requiresPasswordSetup` and a session cookie. The flag determines whether the session permits password setup only or grants full admin access. |
-| `/login` | `phoneNumber`, `password` | `200` with a full admin session cookie after verifying the password and current role. |
-| `/set-password` | `newPassword` | `200` with a full admin session cookie after atomically setting the first password. Requires a valid setup-only session and a null password hash. |
-| `/forgot-password` | `phoneNumber` | `202` with an opaque `challengeId`. Send a reset code to an eligible admin with an existing password. |
-| `/forgot-password/confirm` | `challengeId`, `code`, `newPassword` | `204` after atomically consuming the code, replacing the password, and invalidating existing sessions. |
+| Endpoint                   | JSON request                         | Successful outcome                                                                                                                                        |
+| -------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/otp`                     | `phoneNumber`                        | `202` with an opaque `challengeId`. Send a sign-in code to an eligible admin.                                                                             |
+| `/otp/confirm`             | `challengeId`, `code`                | `200` with `requiresPasswordSetup` and a session cookie. The flag determines whether the session permits password setup only or grants full admin access. |
+| `/login`                   | `phoneNumber`, `password`            | `200` with a full admin session cookie after verifying the password and current role.                                                                     |
+| `/set-password`            | `newPassword`                        | `200` with a full admin session cookie after atomically setting the first password. Requires a valid setup-only session and a null password hash.         |
+| `/forgot-password`         | `phoneNumber`                        | `202` with an opaque `challengeId`. Send a reset code to an eligible admin with an existing password.                                                     |
+| `/forgot-password/confirm` | `challengeId`, `code`, `newPassword` | `204` after atomically consuming the code, replacing the password, and invalidating existing sessions.                                                    |
 
 Full sign-in and setup success responses include the user profile. Add `GET /api/v1/admin/auth/session` to hydrate route guards on reload and `POST /api/v1/admin/auth/logout` to revoke and clear the current session. These endpoints supply session state for the browser guard and revoke sessions on sign-out.
 

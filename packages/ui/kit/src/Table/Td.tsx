@@ -1,17 +1,17 @@
-import type { ComponentPropsWithRef, ElementType } from 'react'
+import type { ComponentPropsWithRef, ElementType } from "react";
 
-export interface TdProps extends ComponentPropsWithRef<'td'> {
-    asElement?: ElementType
+export interface TdProps extends ComponentPropsWithRef<"td"> {
+  asElement?: ElementType;
 }
 
 const Td = (props: TdProps) => {
-    const { asElement: Component = 'td', children, ref, ...rest } = props
+  const { asElement: Component = "td", children, ref, ...rest } = props;
 
-    return (
-        <Component ref={ref} {...rest}>
-            {children}
-        </Component>
-    )
-}
+  return (
+    <Component ref={ref} {...rest}>
+      {children}
+    </Component>
+  );
+};
 
-export default Td
+export default Td;

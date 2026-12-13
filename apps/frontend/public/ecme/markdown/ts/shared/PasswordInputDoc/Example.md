@@ -1,15 +1,15 @@
 ```jsx
-import PasswordInput from '@/components/shared/PasswordInput'
+import PasswordInput from "@/components/shared/PasswordInput";
 
 const Example = () => {
-    return (
-        <PasswordInput
-            onVisibleChange={(visible) => {
-                console.log(visible)
-            }}
-        />
-    )
-}
+  return (
+    <PasswordInput
+      onVisibleChange={(visible) => {
+        console.log(visible);
+      }}
+    />
+  );
+};
 
-export default Example
+export default Example;
 ```
