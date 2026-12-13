@@ -38,7 +38,8 @@ export function AuthForm({
     setup = screen === "set-password";
   const admin = login && role === "admin";
   const [id, setId] = useState(resetId ?? "");
-  const [seconds, setSeconds] = useState(0);
+  const [seconds, setSeconds] = useState(resetId ? 60 : 0);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<"invalid" | "failed" | "limit" | null>(
     null,
   );
@@ -78,12 +79,15 @@ export function AuthForm({
     register,
     handleSubmit,
     clearErrors,
+    getValues,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { phone: "", password: "", code: "", confirm: "" },
   });
   async function send(phone: string) {
+    setSending(true);
     setError(null);
     try {
       const res = await authRequest(role, otp ? "otp" : "forgot-password", {
@@ -98,10 +102,13 @@ export function AuthForm({
         );
         return;
       }
+      resetField("code");
       setId(challengeId);
       setSeconds(60);
     } catch {
       setError("failed");
+    } finally {
+      setSending(false);
     }
   }
   const submit = handleSubmit(async (v) => {
@@ -194,7 +201,7 @@ export function AuthForm({
       {resetComplete && login && <p role="status">{t.done}</p>}
       {verify && <p className="mb-4">{t.sent}</p>}
       <form noValidate onSubmit={submit}>
-        <fieldset disabled={isSubmitting} className="space-y-5">
+        <fieldset disabled={isSubmitting || sending} className="space-y-5">
           {askPhone &&
             field(
               "phone",
@@ -224,16 +231,24 @@ export function AuthForm({
         {login && role === "business" && <a href={base + "otp"}>{t.otp}</a>}
         {otp && verify && (
           <button
-            disabled={seconds > 0 || isSubmitting}
+            disabled={seconds > 0 || isSubmitting || sending}
             onClick={() => {
-              setId("");
+              void send(getValues("phone"));
               clearErrors();
             }}
           >
             {t.resend} {seconds || ""}
           </button>
         )}
-        {reset && verify && <a href={base + "forgot-password"}>{t.resend}</a>}
+        {reset &&
+          verify &&
+          (seconds ? (
+            <span>
+              {t.resend} {seconds}
+            </span>
+          ) : (
+            <a href={base + "forgot-password"}>{t.resend}</a>
+          ))}
         {!login && !setup && <a href={base + "sign-in"}>{t["sign-in"]}</a>}
       </div>
     </section>

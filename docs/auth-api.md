@@ -1,41 +1,53 @@
-# Admin and business authentication
+# Admin, business and account access
 
-The NestJS backend implements password sign-in, SMS sign-in, first password setup, password recovery, session checks, and sign-out for the admin and business roles. The website forwards the auth API paths to NestJS when `AUTH_BACKEND_ORIGIN` is configured.
+Use the website origin for browser requests. Send JSON and the header `X-Gym4Me-Auth: 1` on POST and PATCH requests. Sessions use separate HttpOnly JWT cookies for admin, business and user. API clients can also present a session JWT as a Bearer token. The backend checks the audience, database session, scope and current role.
 
-## Page paths
+## Website
 
-| Page               | Admin                                  | Business                                  |
-| ------------------ | -------------------------------------- | ----------------------------------------- |
-| Sign in            | `/admin/auth/sign-in`                  | `/business/auth/sign-in`                  |
-| Set first password | `/admin/auth/set-password`             | `/business/auth/set-password`             |
-| Forgot password    | `/admin/auth/forgot-password`          | `/business/auth/forgot-password`          |
-| Protected area     | `/admin` and its protected descendants | `/business` and its protected descendants |
+- Admins use /admin/auth/sign-in with a username or verified mobile number and password. Provision the initial Argon2id password hash and optional lowercase username in auth_users. Admin SMS is for recovery only.
+- Business owners use /business/auth/sign-in with a phone and password or /business/auth/otp for SMS. A first OTP login without a password opens /business/auth/set-password. Setup sessions cannot access the dashboard.
+- Both portals have /auth/forgot-password and /auth/reset-password beneath their respective roots. Short paths such as /admin/forgot-password and /business/set-password redirect to the auth paths.
+- The admin dashboard links to /admin/users/roles. The Ecme source directory is ignored by Git. Keep the existing adapted template at apps/website/src/ecme on build machines.
 
-The website proxy checks the role-specific backend session before allowing protected requests. It sends anonymous visitors to sign-in, visitors with setup sessions to set-password, and signed-in visitors opening an auth page to their role's root. Both sets of auth pages live in `apps/website`. Admin sign-in opens the Ecme dashboard. Business sign-in opens its protected landing page. Both support sign-out. Role applications and reviews remain tracked in the [business PRD](business-auth-prd.md).
+## Authentication endpoints
 
-## API
+Use /api/v1/{domain}/auth as the prefix.
 
-Replace `{role}` with `admin` or `business` in `/api/v1/{role}/auth`. Send JSON and the `X-Gym4Me-Auth: 1` header for every POST. Use the same origin as the website so the browser sends its HttpOnly cookie.
+| Method and suffix | Domains | JSON fields |
+| --- | --- | --- |
+| POST /login | admin, business | phoneNumber and password. Admin can substitute username for phoneNumber |
+| POST /otp | account, business | phoneNumber |
+| POST /otp/confirm | account, business | challengeId and code |
+| POST /set-password | business | newPassword with a setup cookie |
+| POST /forgot-password | admin, business | phoneNumber |
+| POST /reset-password | admin, business | challengeId, code and newPassword |
+| GET /session | all | Returns user and requiresPasswordSetup |
+| POST /logout | all | Revokes the session |
 
-| Method and suffix               | Request                                 | Success                                                 |
-| ------------------------------- | --------------------------------------- | ------------------------------------------------------- |
-| `POST /otp`                     | `phoneNumber`                           | `202` and `challengeId`                                 |
-| `POST /otp/confirm`             | `challengeId`, `code`                   | `200`, session cookie and setup state                   |
-| `POST /login`                   | `phoneNumber`, `password`               | `200`, full session cookie and profile                  |
-| `POST /set-password`            | `newPassword` plus a setup-only session | `200`, full session cookie and profile                  |
-| `POST /forgot-password`         | `phoneNumber`                           | `202` and `challengeId`                                 |
-| `POST /forgot-password/confirm` | `challengeId`, `code`, `newPassword`    | `204`, with previous sessions revoked across both roles |
-| `GET /session`                  | Role-specific session cookie            | `200`, profile and `requiresPasswordSetup`              |
-| `POST /logout`                  | Role-specific session cookie            | `204`, cookie cleared and session revoked               |
+Challenges return 202 with challengeId. Reset returns 204 and revokes existing sessions across all domains. The older /forgot-password/confirm endpoint remains supported.
 
-Business clients may use the PRD aliases `otp` and `password` for the verification code and first password. The business session response also exposes `needsPasswordSetup`. Treat `401` as signed out or invalid credentials, `429` as throttled, and `503` as unavailable.
+## Role applications
+
+Use account OTP with an existing user account. POST /api/v1/account/roles accepts this body.
+
+```json
+{"role":"business","info":{"name":"Example Gym","phoneNumber":"09123456789","description":"Owner of Example Gym"}}
+```
+
+The verified phone must match. A duplicate pending request or existing role returns 409. Rejected applicants may reapply. Coach applications use role coach.
+
+Admins list requests with GET /api/v1/admin/users/roles?status=pending&page=1 and optionally filter by role. Pages contain up to 25 records. Append /{id} for details. PATCH that resource with `{"status":"accepted"}` or `{"status":"rejected","reason":"Please provide the gym name."}`. A competing decision returns 409. GET /api/v1/account/notifications returns the latest 100 inbox messages.
+
+Set BUSINESS_SIGN_IN_URL and COACH_PROFILE_URL for approval messages. Set PUSH_WEBHOOK_URL to an HTTPS delivery service and PUSH_WEBHOOK_TOKEN to its Bearer credential. The worker POSTs id, userId and message with the decision ID as Idempotency-Key. The receiver resolves devices and should deduplicate retries. Kavenegar sends the SMS. Delivery is at least once. Inspect notification_deliveries for attempts, next_attempt and delivered_at. Failed deliveries retry independently.
+
+Run `npm run test:roles -w backend` to exercise migrations, applications, decisions, retry and authentication with PGlite and stub providers.
 
 ## Setup
 
-1. Apply [001-auth.sql](../apps/backend/migrations/001-auth.sql) to the PostgreSQL database and set `DATABASE_URL` for the backend. Provision each profile through a controlled database process with a normalized Iranian mobile number and the required role. Leave `password_hash` null for SMS-based first sign-in.
+1. Apply [001-auth.sql](../apps/backend/migrations/001-auth.sql) then [002-roles.sql](../apps/backend/migrations/002-roles.sql) to the PostgreSQL database and set `DATABASE_URL` for the backend. Provision each profile through a controlled database process with a normalized Iranian mobile number and the required role. Leave `password_hash` null for business SMS-based first sign-in only.
 2. Set independent `AUTH_JWT_SECRET` and `AUTH_OTP_SECRET` values of at least 32 bytes. Set `KAVENEGAR_API_KEY` and configure the [Kavenegar verification templates](kavenegar-fa.md).
 3. Start the website with `AUTH_BACKEND_ORIGIN` set to the NestJS origin, for example `http://127.0.0.1:3000`. If NestJS uses port 3000, run `npm run dev -w website -- --port 3001`. Use HTTPS for the browser origin in production. For local HTTP only, the backend accepts `AUTH_INSECURE_LOCAL_COOKIE=true`.
 4. When a controlled reverse proxy forwards requests, set backend `AUTH_TRUST_PROXY` to the proxy addresses or CIDRs so IP throttling identifies clients. Keep the backend private and configure the proxy to sanitize forwarded headers.
-5. Periodically prune expired sessions and challenges, and rate events older than one hour. Protected NestJS handlers can use `AuthService.authenticate` with the required role and the `full` scope. The website guard controls page navigation.
+5. Periodically prune expired sessions and challenges, and rate events older than one hour. Use `@RequireRole` on protected NestJS handlers. The website guard controls page navigation.
 
 SMS codes expire after five minutes and allow five guesses per challenge. Passwords must have 12 to 128 characters. Setup sessions last five minutes and full sessions last one hour.
