@@ -1,3 +1,4 @@
+import type { InboxPortal } from "./notifications.dto";
 export const notificationsEndpoints = {
-  inbox: "/api/v1/account/notifications",
+  inbox: (portal: InboxPortal) => "/api/v1/" + portal + "/notifications",
 };

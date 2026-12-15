@@ -25,7 +25,7 @@ export function LandingHeader() {
         <Brand />
         <div className="order-last flex w-full justify-center gap-7 sm:order-none sm:w-auto [&_a:hover]:text-primary">
           <Link href="/#features">امکانات</Link>
-          <Link href="/landing/demos">داشبوردها</Link>
+          <Link href="/admin/operations">داشبورد مدیریت</Link>
           <Link href="/#access">پنل‌ها</Link>
         </div>
         <div className="flex items-center gap-3">

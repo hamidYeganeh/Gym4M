@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(home + "/auth/" + alias, request.url));
   const isPublicAuth =
     path === home + "/auth/reset-password" ||
-    (role === "business" && path === home + "/auth/otp") ||
+    path === home + "/auth/otp" ||
     path === signIn ||
     path === `${home}/auth/forgot-password`;
   const name = sessionCookieName(role);
@@ -30,12 +30,7 @@ export async function proxy(request: NextRequest) {
     try {
       const session = await serverSession(role, token);
       if (session) {
-        state =
-          role === "admin" && session.requiresPasswordSetup
-            ? "anonymous"
-            : session.requiresPasswordSetup
-              ? "setup"
-              : "full";
+        state = session.requiresPasswordSetup ? "setup" : "full";
       }
     } catch {
       return new NextResponse(null, { status: 503, headers: noStore });

@@ -16,12 +16,32 @@ const nextConfig: NextConfig = {
       throw new Error("AUTH_BACKEND_ORIGIN must be an HTTP(S) origin.");
     }
 
-    return ["admin/auth", "business/auth", "account", "admin/users"].map(
-      (role) => ({
-        source: `/api/v1/${role}/:action*`,
-        destination: `${origin.origin}/api/v1/${role}/:action*`,
-      }),
-    );
+    return [
+      "admin/auth",
+      "business/auth",
+      "admin/community",
+      "business/community",
+      "business/notifications",
+      "account",
+      "admin/users",
+      "admin/businesses",
+      "business/businesses",
+      "discovery",
+      "payments",
+      "admin/payments",
+      "business/payments",
+      "admin/catalog",
+      "admin/overview",
+      "admin/operations",
+      "admin/resources",
+      "business/resources",
+      "admin/media",
+      "business/media",
+      "admin/account-requests",
+    ].map((role) => ({
+      source: `/api/v1/${role}/:action*`,
+      destination: `${origin.origin}/api/v1/${role}/:action*`,
+    }));
   },
   experimental: {
     agentFeedback: true,

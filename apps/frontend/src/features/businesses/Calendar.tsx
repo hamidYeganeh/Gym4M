@@ -1,0 +1,345 @@
+"use client";
+import { useRef, useState } from "react";
+import FullCalendar from "@fullcalendar/react";
+import dayGrid from "@fullcalendar/daygrid";
+import timeGrid from "@fullcalendar/timegrid";
+import interaction from "@fullcalendar/interaction";
+import fa from "@fullcalendar/core/locales/fa";
+import type {
+  Detail,
+  Portal,
+  Timing,
+} from "@repo/api/businesses/businesses.dto";
+import { useClubs } from "@repo/api/businesses/businesses.hooks";
+import Button from "@repo/ui/kit/Button";
+import Card from "@repo/ui/kit/Card";
+import {
+  TbChevronLeft,
+  TbChevronRight,
+  TbPlus,
+  TbCalendarRepeat,
+} from "react-icons/tb";
+import { date } from "./labels";
+import SlotSummary from "./SlotSummary";
+import PlanForm from "./PlanForm/PlanForm";
+import SlotForm from "./SlotForm/SlotForm";
+const local = (s: string) =>
+  new Date(Date.parse(s) + 12600000).toISOString().slice(0, 19);
+const monthDay = new Intl.DateTimeFormat("en-US-u-ca-persian", {
+  day: "numeric",
+  timeZone: "UTC",
+});
+const ms = 86400000;
+function persianMonth(d: Date) {
+  const start =
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) -
+    (Number(monthDay.format(d)) - 1) * ms;
+  let end = start + 29 * ms;
+  while (Number(monthDay.format(end)) !== 1 && end < start + 31 * ms) end += ms;
+  return { start: new Date(start), end: new Date(end) };
+}
+const views = { persian: { type: "dayGrid", visibleRange: persianMonth } };
+const label = (d: Date) =>
+  d.toLocaleDateString("fa-IR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+export default function Calendar({
+  portal,
+  id,
+}: {
+  portal: Portal;
+  id: string;
+}) {
+  const { detail, writable, change } = useClubs(portal, id);
+  const club = detail.data;
+  const [day, choose] = useState(() =>
+    local(new Date().toISOString()).slice(0, 10),
+  );
+  const [mode, setMode] = useState("");
+  const [preview, previewItems] = useState<Timing[]>([]);
+  const [selected, select] = useState("");
+  const [message, notify] = useState("");
+  const [range, title] = useState("");
+  const [period, setPeriod] = useState({ start: 0, end: 0 });
+  const [view, switchView] = useState("persian");
+  const calendar = useRef<FullCalendar>(null);
+  if (!club)
+    return (
+      <p>{detail.isError ? "تقویم در دسترس نیست." : "در حال دریافت تقویم…"}</p>
+    );
+  const active = club.status === "active" && writable;
+  const slot = club.slots.find((s) => s.id === selected);
+  function move(n: number) {
+    const api = calendar.current?.getApi();
+    if (!api) return;
+    if (view === "persian") {
+      const range = persianMonth(api.getDate());
+      api.gotoDate(n === 1 ? range.end : new Date(+range.start - ms));
+    } else if (n === 1) api.next();
+    else api.prev();
+  }
+  function open(v: string) {
+    select("");
+    notify("");
+    previewItems([]);
+    setMode(v);
+  }
+  function event(s: Timing, source?: Detail["slots"][number]) {
+    const free = source ? source.capacity - source.booked : s.capacity;
+    return {
+      id: source?.id ?? "preview",
+      title: source
+        ? free === 0
+          ? "تکمیل"
+          : free.toLocaleString("fa-IR") + " جای خالی"
+        : "پیش‌نمایش",
+      start: local(s.starts),
+      end: local(s.ends),
+      color: !source
+        ? "#fde68a"
+        : !free
+          ? "#fecaca"
+          : source.booked
+            ? "#bae6fd"
+            : "#a7f3d0",
+      textColor: "#132535",
+    };
+  }
+  return (
+    <div className="space-y-5 min-w-0">
+      {active && (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="solid"
+            icon={<TbCalendarRepeat />}
+            onClick={() => open("plan")}
+          >
+            ساخت گروهی سانس‌ها
+          </Button>
+          <Button icon={<TbPlus />} onClick={() => open("one")}>
+            سانس تکی
+          </Button>
+        </div>
+      )}
+      {!active && (
+        <p>
+          تقویم فقط قابل مشاهده است. ثبت سانس به باشگاه فعال و دسترسی ویرایش
+          نیاز دارد.
+        </p>
+      )}
+      {message && (
+        <p role="status" className="p-3 rounded-xl bg-emerald-500/10">
+          {message}
+        </p>
+      )}
+      {mode && active && (
+        <Card>
+          <button
+            type="button"
+            className="float-left cursor-pointer p-2"
+            onClick={() => open("")}
+          >
+            بستن ×
+          </button>
+          {mode === "plan" ? (
+            <PlanForm
+              portal={portal}
+              club={club}
+              day={day.slice(0, 10)}
+              preview={(items) => {
+                previewItems(items);
+                if (items[0])
+                  calendar.current?.getApi().gotoDate(local(items[0].starts));
+              }}
+              done={(n) => {
+                open("");
+                notify(n.toLocaleString("fa-IR") + " سانس ثبت شد.");
+              }}
+            />
+          ) : (
+            <SlotForm
+              key={day}
+              portal={portal}
+              club={club}
+              day={day}
+              done={(value) => {
+                open("");
+                notify("سانس ثبت شد.");
+                calendar.current?.getApi().gotoDate(value);
+              }}
+            />
+          )}
+        </Card>
+      )}
+      {slot && (
+        <Card>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="me-auto">
+              <h6>
+                {date(slot.starts)} تا {date(slot.ends)}
+              </h6>
+              <p>
+                {slot.booked} رزرو از {slot.capacity} •{" "}
+                {slot.price.toLocaleString("fa-IR")} تومان
+              </p>
+            </div>
+            {writable && (
+              <Button
+                loading={change.isPending}
+                onClick={() => {
+                  if (
+                    confirm(
+                      "سانس و همه رزروهای آن لغو شوند؟ پرداخت‌های تأییدشده در صف بازپرداخت قرار می‌گیرند.",
+                    )
+                  )
+                    change.mutate(
+                      { kind: "cancel", id, slot: slot.id },
+                      { onSuccess: () => open("") },
+                    );
+                }}
+              >
+                لغو سانس
+              </Button>
+            )}
+            <button onClick={() => select("")}>بستن</button>
+          </div>
+          {change.isError && <p role="alert">امکان لغو این سانس وجود ندارد.</p>}
+        </Card>
+      )}
+      <div className="flex items-center gap-3 flex-wrap">
+        <h5 className="me-auto">{range}</h5>
+        <div className="inline-flex border rounded-xl overflow-hidden">
+          {["persian", "timeGridWeek", "timeGridDay"].map((v, i) => (
+            <button
+              key={v}
+              className="cursor-pointer px-5 py-3 aria-pressed:bg-primary aria-pressed:text-gray-950"
+              aria-pressed={view === v}
+              onClick={() => {
+                switchView(v);
+                calendar.current?.getApi().changeView(v);
+              }}
+            >
+              {["ماه", "هفته", "روز"][i]}
+            </button>
+          ))}
+        </div>
+        <div className="inline-flex items-center border rounded-xl">
+          <button aria-label="قبلی" className="p-3" onClick={() => move(-1)}>
+            <TbChevronRight />
+          </button>
+          <button
+            onClick={() =>
+              calendar.current
+                ?.getApi()
+                .gotoDate(local(new Date().toISOString()))
+            }
+          >
+            امروز
+          </button>
+          <button aria-label="بعدی" className="p-3" onClick={() => move(1)}>
+            <TbChevronLeft />
+          </button>
+        </div>
+      </div>
+      <SlotSummary
+        slots={club.slots.filter((s) => {
+          const t = Date.parse(local(s.starts) + "Z");
+          return !s.cancelled && t >= period.start && t < period.end;
+        })}
+      />
+      <div className="calendar [--fc-page-bg-color:white] dark:[--fc-page-bg-color:#242424] overflow-auto rounded-2xl border">
+        <div className="min-w-[590px]">
+          <FullCalendar
+            ref={calendar}
+            plugins={[dayGrid, timeGrid, interaction]}
+            locale={fa}
+            direction="rtl"
+            timeZone="UTC"
+            initialDate={day}
+            initialView="persian"
+            views={views}
+            now={() => local(new Date().toISOString())}
+            headerToolbar={false}
+            firstDay={6}
+            height="auto"
+            allDaySlot={false}
+            moreLinkContent={(info) =>
+              "+" + info.num.toLocaleString("fa-IR") + " سانس دیگر"
+            }
+            dayMaxEvents={3}
+            eventTimeFormat={{
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: false,
+            }}
+            scrollTime="07:00:00"
+            slotMinTime="00:00:00"
+            datesSet={({ view }) => {
+              const start = +view.currentStart,
+                end = +view.currentEnd;
+              setPeriod((prev) =>
+                prev.start === start && prev.end === end
+                  ? prev
+                  : { start, end },
+              );
+              title(
+                view.type === "persian"
+                  ? view.currentStart.toLocaleDateString("fa-IR", {
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "UTC",
+                    })
+                  : label(view.currentStart) +
+                      " تا " +
+                      label(new Date(+view.currentEnd - 1)),
+              );
+            }}
+            dayCellContent={(info) =>
+              info.date.toLocaleDateString("fa-IR", {
+                day: "numeric",
+                timeZone: "UTC",
+              })
+            }
+            dayHeaderContent={(info) =>
+              info.date.toLocaleDateString("fa-IR", {
+                weekday: "short",
+                ...(info.view.type === "persian"
+                  ? {}
+                  : { day: "numeric", month: "short" }),
+                timeZone: "UTC",
+              })
+            }
+            events={[
+              ...club.slots.filter((s) => !s.cancelled).map((s) => event(s, s)),
+              ...preview.map((s) => event(s)),
+            ]}
+            eventContent={({ event, timeText }) => (
+              <div
+                className="custom-calendar-event"
+                style={{
+                  backgroundColor: event.backgroundColor,
+                  color: "#102438",
+                }}
+              >
+                {timeText} {event.title}
+              </div>
+            )}
+            dateClick={(e) => {
+              if (active && !mode) {
+                choose(e.dateStr.slice(0, 16));
+                open("one");
+                calendar.current?.getApi().gotoDate(e.date);
+              }
+            }}
+            eventClick={(e) => {
+              if (e.event.id !== "preview" && !mode) select(e.event.id);
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

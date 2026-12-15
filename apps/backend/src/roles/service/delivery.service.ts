@@ -11,6 +11,8 @@ type Job = {
   user_id: string;
   phone_number: string;
   message: string;
+  status: string;
+  role: string;
 };
 @Injectable()
 export class DeliveryService implements OnModuleInit, OnModuleDestroy {
@@ -35,9 +37,9 @@ export class DeliveryService implements OnModuleInit, OnModuleDestroy {
  SELECT id,channel FROM notification_deliveries WHERE delivered_at IS NULL AND next_attempt<=now()
  ORDER BY next_attempt LIMIT 10 FOR UPDATE SKIP LOCKED)
  UPDATE notification_deliveries d SET attempts=attempts+1,next_attempt=now()+ interval '30 seconds'*power(2,least(attempts,7))
- FROM due,account_notifications n,auth_users u
- WHERE (d.id,d.channel)=(due.id,due.channel) AND n.id=d.id AND u.id=n.user_id
- RETURNING d.id,d.channel,n.user_id,u.phone_number,n.message`);
+ FROM due,account_notifications n,auth_users u,role_requests r
+ WHERE (d.id,d.channel)=(due.id,due.channel) AND r.id=d.id AND n.id=d.id AND u.id=n.user_id
+ RETURNING d.id,d.channel,n.user_id,u.phone_number,n.message,r.status,r.role`);
     await Promise.all(
       rows.map(async (job) => {
         if (await this.send(job).catch(() => false))
@@ -62,12 +64,20 @@ export class DeliveryService implements OnModuleInit, OnModuleDestroy {
     if (job.channel === 'sms') {
       if (!key) return false;
       const response = await fetch(
-        'https://api.kavenegar.com/v1/' + key + '/sms/send.json',
+        'https://api.kavenegar.com/v1/' + key + '/verify/lookup.json',
         {
           ...options,
           body: new URLSearchParams({
             receptor: '0' + job.phone_number.slice(3),
-            message: job.message,
+            template: process.env.KAVENEGAR_ROLE_TEMPLATE || 'gym4merole',
+            token:
+              job.role === 'business'
+                ? '\u0645\u0627\u0644\u06a9'
+                : '\u0645\u0631\u0628\u06cc',
+            token2:
+              job.status === 'accepted'
+                ? '\u062a\u0627\u06cc\u06cc\u062f'
+                : '\u0631\u062f',
           }),
         },
       );

@@ -19,7 +19,12 @@ export function SignIn({
         <Link href={"/" + role + "/auth/forgot-password"}>
           {t["forgot-password"]}
         </Link>
-        {role === "business" && <Link href="/business/auth/otp">{t.otp}</Link>}
+        <Link
+          className="rounded-xl border border-gray-300 dark:border-gray-600 py-3 hover:bg-primary/10"
+          href={"/" + role + "/auth/otp"}
+        >
+          {t.otp}
+        </Link>
       </nav>
     </section>
   );

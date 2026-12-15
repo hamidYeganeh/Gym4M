@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { AuthRole } from "@repo/api/auth/auth.dto";
 import { useCountdown } from "@/hooks/useCountdown";
-import { ResetPasswordForm } from "../forms/ResetPasswordForm/ResetPasswordForm";
+import { OtpForm } from "../forms/OtpForm/OtpForm";
 import { AuthHeading } from "../components/AuthHeading";
 import { messages as t } from "../messages";
 export function ResetPassword({
@@ -18,15 +18,15 @@ export function ResetPassword({
     <section>
       <AuthHeading role={role} title={t["reset-password"]} />
       <p className="mb-4">{t.sent}</p>
-      <ResetPasswordForm role={role} challengeId={challengeId} />
+      <OtpForm
+        recovery
+        role={role}
+        challengeId={challengeId}
+        seconds={seconds}
+        resending={false}
+        resend={() => window.location.replace(base + "forgot-password")}
+      />
       <nav className="mt-6 flex flex-col gap-3 text-center font-semibold text-primary">
-        {seconds ? (
-          <span>
-            {t.resend} {seconds}
-          </span>
-        ) : (
-          <Link href={base + "forgot-password"}>{t.resend}</Link>
-        )}
         <Link transitionTypes={["nav-back"]} href={base + "sign-in"}>
           {t["sign-in"]}
         </Link>

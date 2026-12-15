@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useChallenge } from "@repo/api/auth/auth.hooks";
 import type { Phone } from "@repo/api/auth/auth.dto";
 import { useCountdown } from "@/hooks/useCountdown";
-export function useOtpChallenge() {
-  const challenge = useChallenge("business", "otp");
+export function useOtpChallenge(
+  role: "admin" | "business" | "account" = "business",
+) {
+  const challenge = useChallenge(role, "otp");
   const [id, setId] = useState("");
   const { seconds, restart } = useCountdown();
   function request(phone: Phone) {

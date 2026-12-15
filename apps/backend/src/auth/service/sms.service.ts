@@ -18,18 +18,20 @@ export class AuthSms {
 
   async send(
     audience: Audience,
-    purpose: Purpose,
+    purpose: Purpose | 'phone',
     phone: string,
     code: string,
   ): Promise<boolean> {
     const key = this.checkConfiguration();
 
     const template =
-      audience === 'admin'
-        ? purpose === 'reset'
-          ? (process.env.KAVENEGAR_ADMIN_RESET_TEMPLATE ?? 'GymAdminReset')
-          : (process.env.KAVENEGAR_ADMIN_LOGIN_TEMPLATE ?? 'GymAdminLogin')
-        : (process.env.KAVENEGAR_OTP_TEMPLATE ?? 'GymLogin');
+      purpose === 'phone'
+        ? process.env.KAVENEGAR_PHONE_TEMPLATE || 'g4m-otp'
+        : purpose === 'reset'
+          ? (audience === 'admin'
+              ? process.env.KAVENEGAR_ADMIN_RESET_TEMPLATE
+              : process.env.KAVENEGAR_RESET_TEMPLATE) || 'g4m-set-password'
+          : process.env.KAVENEGAR_OTP_TEMPLATE || 'g4m-otp';
 
     try {
       const response = await fetch(
@@ -49,6 +51,13 @@ export class AuthSms {
         return?: { status?: number };
       };
       if (response.ok && result.return?.status === 200) return true;
+      this.logger.warn(
+        'Kavenegar rejected ' +
+          purpose +
+          ' SMS, status ' +
+          Number(result.return?.status ?? response.status),
+      );
+      return false;
     } catch {
       // The provider URL contains credentials.
     }

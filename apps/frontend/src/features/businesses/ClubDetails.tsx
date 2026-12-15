@@ -1,0 +1,262 @@
+"use client";
+import ReceptionPanel from "./ReceptionPanel";
+import Link from "next/link";
+import { useState } from "react";
+import Avatar from "@repo/ui/kit/Avatar";
+import Card from "@repo/ui/kit/Card";
+import Button from "@repo/ui/kit/Button";
+import { useClubs } from "@repo/api/businesses/businesses.hooks";
+import type { Portal, Status } from "@repo/api/businesses/businesses.dto";
+import {
+  clubImage,
+  documentUrl,
+} from "@repo/api/businesses/businesses.endpoints";
+import { actions, base, days, date, button, groups } from "./labels";
+import { StatusBadge } from "./ClubList";
+import ClubMap from "./ClubMap";
+import Calendar from "./Calendar";
+const transitions: Record<Status, string[]> = {
+  draft: ["submit"],
+  revision: ["submit"],
+  rejected: ["submit"],
+  active: ["suspend"],
+  pending: ["approve", "revise", "reject"],
+  suspended: ["activate"],
+  trash: ["restore"],
+};
+export default function ClubDetails({
+  portal,
+  id,
+  initial = 0,
+}: {
+  portal: Portal;
+  id: string;
+  initial?: number;
+}) {
+  const [tab, set] = useState(initial);
+  const { detail, change, resources, writable } = useClubs(portal, id, true);
+  const club = detail.data;
+  if (!club)
+    return (
+      <p>{detail.isError ? "باشگاه پیدا نشد." : "در حال دریافت اطلاعات…"}</p>
+    );
+  const { profile: p, status } = club;
+  const admin = portal === "admin";
+  const buttons = admin
+    ? [...transitions[status], ...(status === "trash" ? [] : ["delete"])]
+    : transitions[status].filter((a) => a === "submit");
+  const img = (image: string) => clubImage(portal, id, image);
+  const items = [p.logo, p.cover, ...p.gallery].filter((v): v is string => !!v);
+  function decide(action: string) {
+    const required = ["suspend", "revise", "reject"].includes(action);
+    const reason = required
+      ? prompt("دلیل تصمیم را وارد کنید")
+      : confirm(actions[action] + "؟")
+        ? ""
+        : null;
+    if (reason === null || (required && !reason.trim())) return;
+    change.mutate({
+      kind: "status",
+      id,
+      body: { action, reason, version: club!.version },
+    });
+  }
+  return (
+    <main className="space-y-5">
+      <Link href={base(portal)}>بازگشت به باشگاه‌ها</Link>
+      <div className="grid lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)] items-start gap-5">
+        <Card>
+          <div className="space-y-5 text-center">
+            {p.cover && (
+              <div
+                className="h-32 bg-cover bg-center rounded-xl"
+                style={{ backgroundImage: "url(" + img(p.cover) + ")" }}
+              />
+            )}
+            <Avatar
+              size={88}
+              className="bg-sky-100 text-sky-900"
+              shape="circle"
+              src={p.logo ? img(p.logo) : undefined}
+            >
+              {p.name[0]}
+            </Avatar>
+            <h4>{p.name}</h4>
+            <StatusBadge status={status} />
+            <dl className="space-y-5 text-start">
+              {[
+                ["نوع مجموعه", p.type],
+                ["مالک", club.members.find((m) => m.id === club.owner)?.name],
+                ["تلفن", p.phone],
+                [
+                  "نشانی",
+                  [p.province, p.city, p.district, p.neighborhood, p.address]
+                    .filter(Boolean)
+                    .join("، "),
+                ],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd className="font-bold heading-text">{v || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+            {writable && !["suspended", "trash"].includes(status) && (
+              <Link
+                className={button + " w-full"}
+                href={base(portal) + "/" + id + "/edit"}
+              >
+                ویرایش باشگاه
+              </Link>
+            )}
+            {writable &&
+              buttons.map((a) => (
+                <Button
+                  key={a}
+                  block
+                  disabled={change.isPending}
+                  onClick={() => decide(a)}
+                >
+                  {actions[a]}
+                </Button>
+              ))}
+            {change.isError && (
+              <p role="alert">
+                عملیات انجام نشد. برای ارسال، تلفن، استان، شهر، نشانی، موقعیت و
+                رشته ورزشی الزامی است.
+              </p>
+            )}
+          </div>
+        </Card>
+        <Card>
+          <div className="flex flex-wrap gap-1 border-b mb-6">
+            {[
+              "نمای کلی",
+              "شعب",
+              "مدیران",
+              "رشته‌ها و خدمات",
+              "امکانات و تجهیزات",
+              "ساعات کاری",
+              "گالری",
+              "مدارک",
+              "فعالیت‌ها",
+              "سانس‌ها",
+              "رزروها",
+            ].map((s, i) => (
+              <button
+                key={s}
+                className="px-3 py-3 font-bold cursor-pointer border-b-2 border-transparent aria-pressed:border-primary aria-pressed:text-emerald-700 dark:aria-pressed:text-primary"
+                aria-pressed={tab === i}
+                onClick={() => set(i)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-4">
+            {tab === 0 && (
+              <>
+                <h5>معرفی مجموعه</h5>
+                <p>{p.description || "توضیحاتی ثبت نشده است."}</p>
+                {club.events[0]?.reason && (
+                  <div className="border p-4 rounded-xl">
+                    {club.events[0].reason}
+                  </div>
+                )}
+                {p.lat !== null && p.lng !== null && (
+                  <ClubMap
+                    point={[p.lng, p.lat]}
+                    pick={undefined}
+                    clubs={[{ ...club, ownerName: "", slots: 0, bookings: 0 }]}
+                    base={base(portal)}
+                  />
+                )}
+              </>
+            )}
+            {tab === 1 &&
+              (p.branches.length
+                ? p.branches.map((b, i) => (
+                    <Card key={i}>
+                      <h6>{b.name}</h6>
+                      {b.address}
+                    </Card>
+                  ))
+                : "شعبه‌ای ثبت نشده است.")}
+            {tab === 2 &&
+              club.members.map((m) => (
+                <Card key={m.id}>
+                  {m.name} •{" "}
+                  {m.id === club.owner
+                    ? "مالک"
+                    : m.reception
+                      ? "پذیرش"
+                      : "مدیر"}
+                </Card>
+              ))}
+            {(tab === 3 || tab === 4) &&
+              (["sports", "services", "facilities", "equipment"] as const)
+                .slice(tab === 3 ? 0 : 2, tab === 3 ? 2 : 4)
+                .map((k) => (
+                  <Card key={k}>
+                    <h6>{groups[k][0]}</h6>
+                    {p[k]
+                      .map(
+                        (id) =>
+                          resources.data?.find((o) => o.id === id)?.name ??
+                          "غیرفعال",
+                      )
+                      .join("، ") || "—"}
+                  </Card>
+                ))}
+            {tab === 5 && (
+              <>
+                {p.hours.map((h, i) => (
+                  <div key={i} className="flex justify-between border-b pb-3">
+                    <strong>{days[i]}</strong>
+                    {h.closed ? "تعطیل" : h.open + " تا " + h.close}
+                  </div>
+                ))}
+                <p>{p.holidays}</p>
+              </>
+            )}
+            {(tab === 6 || tab === 7) && (
+              <div className="flex flex-wrap gap-3">
+                {(tab === 6 ? items : p.documents).map((image) => (
+                  <a
+                    href={tab === 7 ? documentUrl(portal, image) : img(image)}
+                    key={image}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Avatar
+                      shape="round"
+                      size={128}
+                      src={tab === 7 ? documentUrl(portal, image) : img(image)}
+                    />
+                  </a>
+                ))}
+                {!(tab === 6 ? items : p.documents).length &&
+                  "تصویری ثبت نشده است."}
+              </div>
+            )}
+            {tab === 8 &&
+              club.events.map((e, i) => (
+                <Card key={i}>
+                  <strong>
+                    {actions[e.action]} • {e.actor}
+                  </strong>
+                  <p>
+                    {date(e.date)} {e.reason}
+                  </p>
+                </Card>
+              ))}
+            {tab === 9 && <Calendar id={id} portal={portal} />}
+            {tab === 10 && (
+              <ReceptionPanel portal={portal} club={club} writable={writable} />
+            )}
+          </div>
+        </Card>
+      </div>
+    </main>
+  );
+}

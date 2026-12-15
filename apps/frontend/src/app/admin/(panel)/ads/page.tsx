@@ -1,0 +1,1 @@
+import Workspace from '@/features/engagement/Workspace';import {requireUserManagement} from '@/modules/admin/auth/requireAdminSession';export default async function Page(){await requireUserManagement();return <Workspace kind="ads" portal="admin"/>}

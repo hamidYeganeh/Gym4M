@@ -9,8 +9,8 @@ import { useAuthSubmission } from "../../hooks/useAuthSubmission";
 import { schema } from "./SetPasswordForm.schema";
 import { toCommand } from "./SetPasswordForm.mappers";
 
-export function SetPasswordForm() {
-  const { submit, pending, error } = useAuthSubmission("business");
+export function SetPasswordForm({ role }: { role: "admin" | "business" }) {
+  const { submit, pending, error } = useAuthSubmission(role);
   const {
     register,
     handleSubmit,

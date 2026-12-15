@@ -15,6 +15,11 @@ export function useChallenge(role: Audience, action: ChallengeAction) {
     mutationFn: (body: Phone) => authClient.challenge(role, action, body),
   });
 }
+// Account sign-in happens in a sheet. Keep mounted observers subscribed across session changes.
+function refreshAccount(client: ReturnType<typeof useQueryClient>) {
+  client.removeQueries({ type: "inactive" });
+  return client.resetQueries({ type: "active" });
+}
 export function useAuthenticate(role: Audience) {
   const client = useQueryClient();
   return useMutation({
@@ -22,6 +27,7 @@ export function useAuthenticate(role: Audience) {
     mutationFn: (command: AuthCommand) =>
       authClient.authenticate(role, command),
     onSuccess: (session) => {
+      if (role === "account") return refreshAccount(client);
       client.removeQueries();
       if (session) client.setQueryData(authKeys.session(role), session);
     },
@@ -32,6 +38,9 @@ export function useLogout(role: Audience) {
   return useMutation({
     mutationKey: authKeys.logout(role),
     mutationFn: () => authClient.logout(role),
-    onSuccess: () => client.removeQueries(),
+    onSuccess: () => {
+      if (role !== "account") return client.removeQueries();
+      return refreshAccount(client);
+    },
   });
 }

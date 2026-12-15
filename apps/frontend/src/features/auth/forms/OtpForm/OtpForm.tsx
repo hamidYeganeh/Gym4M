@@ -3,36 +3,40 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { messages as t } from "../../messages";
 import { SubmitButton } from "../../components/SubmitButton";
-import { AuthField } from "../../components/AuthField";
+import { Controller } from "react-hook-form";
+import CodeInput from "../../components/CodeInput";
 
 import { useAuthSubmission } from "../../hooks/useAuthSubmission";
 import { schema } from "./OtpForm.schema";
 import { toCommand } from "./OtpForm.mappers";
 import type { OtpFormProps } from "./OtpForm.types";
 export function OtpForm({
+  role = "business",
+  recovery,
   challengeId,
   resending,
   resend,
   seconds,
 }: OtpFormProps) {
-  const { submit, pending, error } = useAuthSubmission("business");
+  const { submit, pending, error } = useAuthSubmission(role);
   const {
-    register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema) });
   const onSubmit = handleSubmit((values) =>
-    submit(toCommand(values, challengeId)),
+    submit(toCommand(values, challengeId, recovery)),
   );
   return (
     <form noValidate onSubmit={onSubmit}>
       <fieldset disabled={pending || resending} className="space-y-5">
-        <AuthField
-          registration={register("code")}
-          label={t.code}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          error={errors.code?.message}
+        <Controller
+          control={control}
+          name="code"
+          defaultValue=""
+          render={({ field }) => (
+            <CodeInput {...field} error={errors.code?.message} />
+          )}
         />
         <SubmitButton pending={pending} error={error} label={t.verify} />
         <button

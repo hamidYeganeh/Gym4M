@@ -1,0 +1,286 @@
+"use client";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
+import {
+  TbMenu2,
+  TbSun,
+  TbMoon,
+  TbLogout,
+  TbChevronLeft,
+} from "react-icons/tb";
+import ConfigProvider from "@repo/ui/kit/ConfigProvider";
+import Tooltip from "@repo/ui/kit/Tooltip";
+import Menu from "@repo/ui/kit/Menu";
+import Avatar from "@repo/ui/kit/Avatar";
+import Drawer from "@repo/ui/kit/Drawer";
+import Button from "@repo/ui/kit/Button";
+import { usePermissions } from "@repo/api/users/users.hooks";
+import { useLogout } from "@repo/api/auth/auth.hooks";
+import type { Portal } from "@repo/api/resources/resources.dto";
+import Header from "@/components/template/Header";
+import { StackedLayout } from "@/components/StackedLayout";
+import { domains, links, sections } from "./navigation";
+function Sidebar({
+  portal,
+  close,
+  collapsed = false,
+  expand,
+}: {
+  portal: Portal;
+  close: () => void;
+  collapsed?: boolean;
+  expand?: () => void;
+}) {
+  const path = usePathname();
+  const root = "/" + portal;
+  const can = usePermissions(portal);
+  const groups = sections(portal).map((g) => ({
+    ...g,
+    items: g.items.filter(
+      ([p]) =>
+        portal === "business" ||
+        !["/community", "/crm", "/ads"].includes(p) ||
+        can("community"),
+    ),
+  }));
+  const active =
+    groups
+      .flatMap((group, index) =>
+        group.items.map(([url]) => ({ url: root + url, index })),
+      )
+      .filter(({ url }) => path === url || path.startsWith(url + "/"))
+      .sort((a, b) => b.url.length - a.url.length)[0]?.index ?? 0;
+  const [choice, select] = useState<number | null>(null);
+  const current = choice ?? active;
+  const group = groups[current];
+  function done() {
+    select(null);
+    close();
+  }
+  return (
+    <div dir="rtl" className="flex h-full w-full">
+      <div className="stacked-side-nav-mini shrink-0 w-16 xl:w-20 border-e bg-white dark:bg-gray-900 flex flex-col items-center gap-3 py-4">
+        <Link
+          href={root}
+          onClick={done}
+          aria-label="صفحه اصلی"
+          className="mb-4"
+        >
+          <Image src="/gym4me.png" alt="" width={40} height={40} />
+        </Link>
+        {groups.map((item, i) => {
+          const Icon = item.items[0][2];
+          return (
+            <Tooltip title={item.title} placement="left" key={item.title}>
+              <Button
+                aria-label={item.title}
+                aria-pressed={i === current}
+                variant="plain"
+                className={
+                  i === current ? "!bg-primary-subtle !text-primary" : ""
+                }
+                icon={<Icon size={24} />}
+                onClick={() => {
+                  select(i);
+                  expand?.();
+                }}
+              />
+            </Tooltip>
+          );
+        })}
+      </div>
+      {!collapsed && (
+        <div className="portal-nav stacked-side-nav-secondary flex-1 min-w-0 bg-white dark:bg-gray-900 flex flex-col">
+          <div className="px-5 py-5">
+            <div className="text-xs mb-1">
+              {portal === "admin" ? "مدیریت جیم‌فورمی" : "پنل کسب‌وکار"}
+            </div>
+            <h5>{group.title}</h5>
+          </div>
+          <div
+            className="overflow-y-auto grow px-3 pb-6"
+            style={{ scrollbarWidth: "thin" }}
+          >
+            <Menu
+              key={group.title}
+              defaultActiveKeys={[path]}
+              menuItemHeight={44}
+            >
+              <section key={group.title} className="mb-5">
+                {group.items.map(([to, title, Icon]) => (
+                  <Link
+                    key={to}
+                    href={root + to}
+                    onClick={done}
+                    aria-current={path === root + to ? "page" : undefined}
+                  >
+                    <Menu.MenuItem eventKey={root + to}>
+                      <span className="flex items-center gap-3">
+                        <Icon size={21} />
+                        {title}
+                      </span>
+                    </Menu.MenuItem>
+                  </Link>
+                ))}
+                {group.items[0][0] === "/resources" &&
+                  domains.map(([domain, title, Icon]) => {
+                    const active = path.startsWith(
+                      root + "/resources/" + domain + "/",
+                    );
+                    return (
+                      <Menu.MenuCollapse
+                        key={domain}
+                        expanded={active}
+                        active={active}
+                        eventKey={domain}
+                        label={
+                          <span className="flex items-center gap-3">
+                            <Icon size={21} />
+                            {title}
+                          </span>
+                        }
+                      >
+                        {links(domain).map(({ key, title }) => {
+                          const href = root + "/resources/" + key;
+                          return (
+                            <Link
+                              key={key}
+                              href={href}
+                              onClick={done}
+                              aria-current={path === href ? "page" : undefined}
+                            >
+                              <Menu.MenuItem eventKey={href}>
+                                <span className="flex items-center gap-2 ps-4">
+                                  <TbChevronLeft />
+                                  {title}
+                                </span>
+                              </Menu.MenuItem>
+                            </Link>
+                          );
+                        })}
+                      </Menu.MenuCollapse>
+                    );
+                  })}
+              </section>
+            </Menu>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+export default function PortalLayout({
+  portal,
+  name,
+  children,
+}: {
+  portal: Portal;
+  name: string;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [mobile, setMobile] = useState(false);
+  const [hidden, hide] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  const logout = useLogout(portal);
+  const close = () => setMobile(false);
+  return (
+    <ConfigProvider
+      value={{
+        direction: "rtl",
+        locale: "fa",
+        mode: resolvedTheme === "light" ? "light" : "dark",
+        controlSize: "md",
+      }}
+    >
+      <StackedLayout
+        navigation={
+          <aside
+            className={
+              "stacked-side-nav !flex-none hidden lg:flex border-e " +
+              (hidden ? "w-16 xl:w-20" : "w-[300px] xl:w-[320px]")
+            }
+          >
+            <Sidebar
+              key={pathname}
+              portal={portal}
+              close={close}
+              collapsed={hidden}
+              expand={() => hide(false)}
+            />
+          </aside>
+        }
+        header={
+          <Header
+            headerStart={
+              <div className="flex items-center gap-3">
+                <Button
+                  aria-label="منوی اصلی"
+                  variant="plain"
+                  icon={<TbMenu2 />}
+                  onClick={() =>
+                    window.innerWidth < 1024 ? setMobile(true) : hide(!hidden)
+                  }
+                />
+                <span className="hidden sm:block font-semibold">
+                  {portal === "admin" ? "مدیریت سامانه" : "کسب‌وکار"}
+                </span>
+              </div>
+            }
+            headerEnd={
+              <div className="flex items-center gap-2">
+                <Button
+                  aria-label="تغییر پوسته"
+                  variant="plain"
+                  icon={resolvedTheme === "light" ? <TbMoon /> : <TbSun />}
+                  onClick={() =>
+                    setTheme(resolvedTheme === "light" ? "dark" : "light")
+                  }
+                />
+                <Avatar
+                  shape="circle"
+                  className="bg-primary-subtle text-primary"
+                >
+                  {name.trim()[0] || "G"}
+                </Avatar>
+                <b className="hidden sm:inline">{name}</b>
+                <Button
+                  variant="plain"
+                  icon={<TbLogout />}
+                  title="خروج"
+                  aria-label="خروج"
+                  loading={logout.isPending}
+                  onClick={() =>
+                    logout.mutate(undefined, {
+                      onSuccess: () =>
+                        location.replace("/" + portal + "/auth/sign-in"),
+                    })
+                  }
+                />
+              </div>
+            }
+          />
+        }
+      >
+        <Drawer
+          isOpen={mobile}
+          placement="right"
+          width="min(340px,100vw)"
+          onClose={close}
+          onRequestClose={close}
+          title="منوی اصلی"
+          bodyClass="!p-0"
+        >
+          <Sidebar portal={portal} close={close} />
+        </Drawer>
+        <div className="p-4 sm:p-6 xl:p-8 mx-auto max-w-[1600px] w-full min-w-0">
+          {logout.isError && <p role="alert">خروج ناموفق بود</p>}
+          {children}
+        </div>
+      </StackedLayout>
+    </ConfigProvider>
+  );
+}

@@ -1,0 +1,115 @@
+import { categories, type Portal } from "@repo/api/resources/resources.dto";
+import {
+  TbSpeakerphone,
+  TbCoin,
+  TbMapPin,
+  TbBarbell,
+  TbBuilding,
+  TbBallFootball,
+  TbCalendarEvent,
+  TbCertificate,
+  TbChecklist,
+  TbAdjustments,
+  TbLayoutDashboard,
+  TbUsers,
+  TbUserCheck,
+  TbInbox,
+  TbPhoto,
+  TbTrash,
+  TbSettings,
+  TbHistory,
+  TbShieldCheck,
+  TbKey,
+  TbCategory,
+  TbDatabase,
+} from "react-icons/tb";
+export const domains = [
+  ["locations", "تقسیمات کشوری", TbMapPin],
+  ["sports", "ورزش‌ها", TbBallFootball],
+  ["facilities", "امکانات و فضاها", TbBuilding],
+  ["equipment", "تجهیزات", TbBarbell],
+  ["admissions", "شرایط پذیرش", TbChecklist],
+  ["booking", "قوانین رزرو", TbCalendarEvent],
+  ["coaching", "مربیگری", TbCertificate],
+  ["operations", "پشتیبانی و پیام‌ها", TbAdjustments],
+] as const;
+export const links = (domain: string) =>
+  Object.entries(categories)
+    .filter(([k]) => k.startsWith(domain + "/"))
+    .map(([key, title]) => ({ key, title: title.split(" / ")[1] }));
+type Item = [string, string, typeof TbMapPin];
+export function sections(p: Portal): { title: string; items: Item[] }[] {
+  const admin = p === "admin";
+  return [
+    {
+      title: "نمای کلی",
+      items: [
+        [admin ? "/operations" : "", "داشبورد", TbLayoutDashboard],
+        ["/crm", "ارتباط با مشتریان", TbUsers],
+        ["/ads", "تبلیغات", TbSpeakerphone],
+        ["/community", admin ? "مدیریت خدمات" : "خدمات باشگاه", TbCertificate],
+      ],
+    },
+    ...(admin
+      ? [
+          {
+            title: "کاربران و درخواست‌ها",
+            items: [
+              ["/users", "فهرست کاربران", TbUsers],
+              ["/users/create", "افزودن کاربر", TbUserCheck],
+              ["/users/trash", "زباله‌دان کاربران", TbTrash],
+              ["/users/roles", "درخواست نقش", TbUserCheck],
+              ["/account-requests", "درخواست‌های حساب", TbInbox],
+            ] as Item[],
+          },
+        ]
+      : []),
+    {
+      title: "باشگاه‌ها",
+      items: (admin
+        ? [
+            ["/businesses", "باشگاه‌ها", TbBuilding],
+            ["/businesses/create", "ایجاد باشگاه", TbBarbell],
+            ["/businesses/requests", "بررسی درخواست‌ها", TbInbox],
+            ["/businesses/slots", "تقویم سانس‌ها", TbCalendarEvent],
+            ["/businesses/bookings", "رزرو و پذیرش", TbChecklist],
+            ["/businesses/map", "نقشه باشگاه‌ها", TbMapPin],
+            ["/businesses/trash", "زباله‌دان باشگاه‌ها", TbTrash],
+          ]
+        : [
+            ["/clubs", "باشگاه‌های من", TbBuilding],
+            ["/clubs/create", "ایجاد باشگاه", TbBarbell],
+            ["/clubs/map", "نقشه باشگاه‌ها", TbMapPin],
+            ["/clubs/slots", "مدیریت سانس‌ها", TbCalendarEvent],
+            ["/clubs/bookings", "رزرو و پذیرش", TbChecklist],
+            ["/clubs/requests", "درخواست‌های در حال بررسی", TbInbox],
+          ]) as Item[],
+    },
+    { title: "امور مالی", items: [["/payments", "پرداخت‌ها و تسویه", TbCoin]] },
+    {
+      title: "اطلاعات پایه",
+      items: [["/resources", "همه دسته‌ها", TbCategory]],
+    },
+    {
+      title: "رسانه",
+      items: [
+        ["/media", "کتابخانه تصاویر", TbPhoto],
+        ["/media/trash", "زباله‌دان", TbTrash],
+      ],
+    },
+    ...(admin
+      ? [
+          {
+            title: "مدیریت سامانه",
+            items: [
+              ["/operations/access", "دسترسی کاربران", TbKey],
+              ["/operations/roles", "نقش‌ها و مجوزها", TbShieldCheck],
+              ["/operations/activity", "گزارش فعالیت", TbHistory],
+              ["/operations/settings", "تنظیمات عمومی", TbSettings],
+              ["/catalog", "کاتالوگ قدیمی", TbDatabase],
+            ] as Item[],
+          },
+        ]
+      : []),
+  ];
+}

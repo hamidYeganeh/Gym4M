@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function AdminPage() {
-  redirect("/admin/dashboards/ecommerce");
+  redirect("/admin/operations");
 }

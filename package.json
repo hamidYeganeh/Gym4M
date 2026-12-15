@@ -7,7 +7,7 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "start": "turbo run start --filter=frontend --filter=backend"
+    "start": "turbo run start --filter=frontend --filter=backend --filter=application"
   },
   "devDependencies": {
     "prettier": "3.9.6",

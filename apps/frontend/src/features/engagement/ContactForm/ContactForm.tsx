@@ -1,0 +1,76 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FormShell, inputClass } from "../../community/FormShell";
+import { schema, existing } from "./ContactForm.schema";
+import { payload } from "./ContactForm.mappers";
+import type { Props, Values } from "./ContactForm.types";
+import { stages } from "../labels";
+export function ContactForm({ club, busy, save, record }: Props) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<Values>({
+    resolver: zodResolver(record ? existing : schema),
+    defaultValues: record
+      ? { stage: record.stage, due: record.due ?? "" }
+      : { stage: "lead" },
+  });
+  return (
+    <FormShell
+      title="ذخیره پیگیری"
+      busy={busy}
+      submit={handleSubmit((v) => save(payload(v, club, record)))}
+    >
+      {!record && (
+        <>
+          <label>
+            نام مخاطب
+            <input
+              className={inputClass}
+              maxLength={80}
+              {...register("name")}
+            />
+          </label>
+          <label>
+            شماره موبایل
+            <input
+              className={inputClass}
+              dir="ltr"
+              type="tel"
+              placeholder="09123456789"
+              {...register("phone")}
+            />
+          </label>
+        </>
+      )}
+      <label>
+        مرحله ارتباط
+        <select className={inputClass} {...register("stage")}>
+          {Object.entries(stages).map(([key, title]) => (
+            <option key={key} value={key}>
+              {title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        پیگیری بعدی (اختیاری)
+        <input type="date" className={inputClass} {...register("due")} />
+      </label>
+      <label className="sm:col-span-2">
+        یادداشت مشترک با مدیریت
+        <textarea
+          maxLength={800}
+          className={inputClass}
+          {...register("note")}
+        />
+      </label>
+      {Object.values(errors).map((e, i) => (
+        <span className="text-red-500" key={i} role="alert">
+          {e.message}
+        </span>
+      ))}
+    </FormShell>
+  );
+}

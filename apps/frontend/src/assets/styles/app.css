@@ -24,3 +24,10 @@
   .portal :where(hr) { @apply border-gray-200 dark:border-gray-600; }
   .portal :where(button, [role=button]) { cursor: pointer; }
 }
+
+.portal-nav .menu-item-active { background:var(--primary-subtle); color:var(--primary); }
+.light .portal-nav :is(.menu-item-active,.menu-collapse-item-active){color:#08713c}
+.portal-nav .menu-collapse-item {height:44px}
+.portal-nav .menu-collapse .menu-item {font-size:13px}
+.portal-nav a {display:block}
+.portal-nav a:focus-visible {outline:2px solid var(--primary);border-radius:10px}

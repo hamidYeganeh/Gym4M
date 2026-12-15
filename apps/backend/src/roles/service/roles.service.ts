@@ -37,13 +37,13 @@ export class RolesService {
       return result.rows[0];
     });
   }
-  async inbox(id: string) {
+  async inbox(id: string, business = false) {
     return (
       await this.db
         .database()
         .query(
-          'SELECT id,message,created_at AS "createdAt" FROM account_notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100',
-          [id],
+          'SELECT id,message,created_at AS "createdAt" FROM (SELECT id,message,created_at,user_id FROM account_notifications WHERE NOT $2::boolean UNION ALL SELECT id,message,created_at,user_id FROM club_alerts WHERE business=$2) inbox WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100',
+          [id, business],
         )
     ).rows;
   }
@@ -84,7 +84,10 @@ export class RolesService {
       );
       if (!user.rowCount) throw new ConflictException('Account phone changed');
       let message =
-        'Your ' + item.role + ' request was rejected. Reason: ' + reason;
+        'درخواست نقش ' +
+        (item.role === 'business' ? 'مالک' : 'مربی') +
+        ' رد شد. دلیل رد ' +
+        reason;
       if (status === 'accepted') {
         const business = item.role === 'business';
         const url = business
@@ -95,10 +98,8 @@ export class RolesService {
             'Missing notification destination',
           );
         message = business
-          ? 'Your owner request was accepted. Sign in to your business panel at ' +
-            url
-          : 'Your coach request was accepted. Complete your coach profile at ' +
-            url;
+          ? 'درخواست مالک تأیید شد. ورود به پنل کسب‌وکار ' + url
+          : 'درخواست مربی تأیید شد. مشاهده حساب ' + url;
         await c.query(
           'UPDATE auth_users SET roles=array_append(roles,$2) WHERE id=$1 AND NOT ($2=ANY(roles))',
           [item.user_id, item.role],

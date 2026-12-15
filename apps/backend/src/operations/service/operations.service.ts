@@ -1,0 +1,123 @@
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
+import { DatabaseService } from '../../database/service/database.service.js';
+import { z } from 'zod';
+import { parse } from '../../account/dto/account.dto.js';
+@Injectable()
+export class OperationsService {
+  async health() {
+    await this.db.database().query('SELECT 1');
+  }
+  constructor(private db: DatabaseService) {}
+  async overview() {
+    return (
+      await this.db
+        .database()
+        .query(
+          "SELECT (SELECT count(*) FROM auth_users WHERE deleted_at IS NULL) users,(SELECT count(*) FROM auth_users WHERE blocked AND deleted_at IS NULL) blocked,(SELECT count(*) FROM role_requests WHERE status='pending') pending,(SELECT count(*) FROM resources WHERE deleted_at IS NULL) resources,(SELECT count(*) FROM media_objects WHERE deleted_at IS NULL) media",
+        )
+    ).rows[0];
+  }
+  async panel(search: string) {
+    const db = this.db.database();
+    const users = (
+      await db.query(
+        "SELECT id,firstname,lastname,phone_number,blocked,roles,admin_profile FROM auth_users WHERE deleted_at IS NULL AND strpos(lower(concat_ws(' ',firstname,lastname,username,phone_number)),lower($1))>0 ORDER BY ('admin'=ANY(roles)) DESC,id LIMIT 100",
+        [search],
+      )
+    ).rows;
+    const profiles = (
+      await db.query('SELECT * FROM admin_profiles ORDER BY name')
+    ).rows;
+    const events = (
+      await db.query(
+        "SELECT actor,action,subject,created_at,details FROM activity UNION ALL SELECT actor,action,resource_id,created_at,jsonb_build_object('name',record->>'name') FROM resource_events ORDER BY created_at DESC LIMIT 100",
+      )
+    ).rows;
+    const settings = (await db.query('SELECT * FROM platform_settings'))
+      .rows[0];
+    return { users, profiles, events, settings };
+  }
+  async settings(actor: string, body: unknown) {
+    const v = parse(
+      z.object({
+        site_name: z.string().trim().min(1).max(100),
+        support_email: z.union([z.email(), z.literal('')]),
+      }),
+      body,
+    );
+    return this.db.transaction(async (c) => {
+      await c.query(
+        'UPDATE platform_settings SET site_name=$1,support_email=$2',
+        [v.site_name, v.support_email],
+      );
+      await c.query(
+        "INSERT INTO activity(actor,action,details) VALUES($1,'settings',$2)",
+        [actor, v],
+      );
+      return v;
+    });
+  }
+  async change(actor: string, id: string, body: unknown) {
+    if (actor === id) throw new ConflictException();
+    const v = parse(
+      z.union([
+        z.strictObject({ blocked: z.boolean() }),
+        z.strictObject({ profile: z.string().nullable() }),
+      ]),
+      body,
+    );
+    return this.db.transaction(async (c) => {
+      await c.query('LOCK TABLE auth_users IN SHARE ROW EXCLUSIVE MODE');
+      const admin = (
+        await c.query(
+          "SELECT id FROM auth_users WHERE id=$1 AND admin_profile='super' AND 'admin'=ANY(roles) AND NOT blocked",
+          [actor],
+        )
+      ).rowCount;
+      if (!admin) throw new ConflictException();
+      const user = (await c.query('SELECT * FROM auth_users WHERE id=$1', [id]))
+        .rows[0];
+      if (!user) throw new NotFoundException();
+      if ('blocked' in v)
+        await c.query(
+          'UPDATE auth_users SET blocked=$2 WHERE id=$1 AND deleted_at IS NULL',
+          [id, v.blocked],
+        );
+      else {
+        if (
+          v.profile !== null &&
+          (!user.password_hash ||
+            !(
+              await c.query('SELECT name FROM admin_profiles WHERE name=$1', [
+                v.profile,
+              ])
+            ).rowCount)
+        )
+          throw new ConflictException();
+        const roles = new Set<string>(user.roles);
+        if (v.profile) roles.add('admin');
+        else roles.delete('admin');
+        if (!roles.size) throw new ConflictException();
+        await c.query(
+          'UPDATE auth_users SET roles=$2,admin_profile=$3 WHERE id=$1',
+          [id, [...roles], v.profile ?? 'admin'],
+        );
+      }
+      await c.query('DELETE FROM auth_sessions WHERE user_id=$1', [id]);
+      await c.query(
+        'UPDATE auth_challenges SET used_at=now() WHERE user_id=$1 AND used_at IS NULL',
+        [id],
+      );
+      await c.query('DELETE FROM phone_changes WHERE user_id=$1', [id]);
+      await c.query(
+        "INSERT INTO activity(actor,subject,action,details) VALUES($1,$2,'access',$3)",
+        [actor, id, v],
+      );
+      return { id };
+    });
+  }
+}

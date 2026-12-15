@@ -10,6 +10,7 @@ export function PortalLinks() {
   return (
     <section id="access" className="mx-auto max-w-6xl scroll-mt-32 px-5 py-20">
       <h2 className="mb-6 text-center text-3xl font-black">ورود به پنل‌ها</h2>
+      <Link href="/account" className="inline-flex py-3 text-primary font-bold">ورود یا ثبت‌نام ورزشکار</Link>
       <div className="grid gap-5 lg:grid-cols-2">
         {portals.map(({ role, title, icon: Icon }) => (
           <nav

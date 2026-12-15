@@ -4,10 +4,10 @@ Use the website origin for browser requests. Send JSON and the header `X-Gym4Me-
 
 ## Website
 
-- Admins use /admin/auth/sign-in with a username or verified mobile number and password. Provision the initial Argon2id password hash and optional lowercase username in auth_users. Admin SMS is for recovery only.
+- Admins use /admin/auth/sign-in with a username or verified mobile number and password. Provision the initial Argon2id password hash and optional lowercase username in auth_users. Admins can also sign in at /admin/auth/otp. Only an existing active admin can receive an admin sign-in code.
 - Business owners use /business/auth/sign-in with a phone and password or /business/auth/otp for SMS. A first OTP login without a password opens /business/auth/set-password. Setup sessions cannot access the dashboard.
 - Both portals have /auth/forgot-password and /auth/reset-password beneath their respective roots. Short paths such as /admin/forgot-password and /business/set-password redirect to the auth paths.
-- The admin dashboard links to /admin/users/roles. The Ecme source directory is ignored by Git. Keep the existing adapted template at apps/frontend/src/ecme on build machines.
+- The admin dashboard links to /admin/users/roles. Panel UI uses local components and the shared Ecme-style kit.
 
 ## Authentication endpoints
 
@@ -16,15 +16,16 @@ Use /api/v1/{domain}/auth as the prefix.
 | Method and suffix     | Domains           | JSON fields                                                             |
 | --------------------- | ----------------- | ----------------------------------------------------------------------- |
 | POST /login           | admin, business   | phoneNumber and password. Admin can substitute username for phoneNumber |
-| POST /otp             | account, business | phoneNumber                                                             |
-| POST /otp/confirm     | account, business | challengeId and code                                                    |
-| POST /set-password    | business          | newPassword with a setup cookie                                         |
+| POST /otp             | all               | phoneNumber                                                             |
+| POST /otp/confirm     | all               | challengeId and code                                                    |
+| POST /set-password    | admin, business   | newPassword with a setup cookie                                         |
 | POST /forgot-password | admin, business   | phoneNumber                                                             |
+| POST /reset/verify    | admin, business   | challengeId and code. Returns a five-minute setup cookie |
 | POST /reset-password  | admin, business   | challengeId, code and newPassword                                       |
 | GET /session          | all               | Returns user and requiresPasswordSetup                                  |
 | POST /logout          | all               | Revokes the session                                                     |
 
-Challenges return 202 with challengeId. Reset returns 204 and revokes existing sessions across all domains. The older /forgot-password/confirm endpoint remains supported.
+Challenges return 202 with challengeId. Provider rejection invalidates the code and returns 503. A 202 response does not guarantee delivery. Configure g4m-otp for sign-in and g4m-set-password for both reset templates. The panels use /reset/verify followed by /set-password, which revokes prior sessions and issues a new full session. Reset returns 204 and revokes existing sessions across all domains. The older /forgot-password/confirm endpoint remains supported.
 
 ## Role applications
 
@@ -51,7 +52,7 @@ Run `npm run test:roles -w backend` to exercise migrations, applications, decisi
 
 ## Setup
 
-1. Apply [001-auth.sql](../apps/backend/migrations/001-auth.sql) then [002-roles.sql](../apps/backend/migrations/002-roles.sql) to the PostgreSQL database and set `DATABASE_URL` for the backend. Provision each profile through a controlled database process with a normalized Iranian mobile number and the required role. Leave `password_hash` null for business SMS-based first sign-in only.
+1. Apply [migrations 001–015](../apps/backend/migrations) in order on a fresh PostgreSQL database. Set `DATABASE_URL` in `apps/backend/.env`. Provision admins separately with a normalized phone number and an Argon2id password hash. Account OTP confirmation creates new users with the user role only.
 2. Set independent `AUTH_JWT_SECRET` and `AUTH_OTP_SECRET` values of at least 32 bytes. Set `KAVENEGAR_API_KEY` and configure the [Kavenegar verification templates](kavenegar-fa.md).
 3. Run `npm run dev` from the repository root. The frontend listens on port 5030 and forwards API traffic to the backend on port 5038. Set `AUTH_BACKEND_ORIGIN` before building to use a different backend origin. Use HTTPS for the browser origin in production. For local HTTP only, the backend accepts `AUTH_INSECURE_LOCAL_COOKIE=true`.
 4. When a controlled reverse proxy forwards requests, set backend `AUTH_TRUST_PROXY` to the proxy addresses or CIDRs so IP throttling identifies clients. Keep the backend private and configure the proxy to sanitize forwarded headers.

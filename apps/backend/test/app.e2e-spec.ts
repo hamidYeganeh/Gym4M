@@ -42,11 +42,14 @@ describe('AppController (e2e)', () => {
     },
   );
 
-  it.each(['otp', 'otp/confirm'])('does not expose admin %s', async (path) => {
-    await request(app.getHttpServer())
-      .post('/api/v1/admin/auth/' + path)
-      .expect(404);
-  });
+  it.each(['otp', 'otp/confirm'])(
+    'requires write protection for admin %s',
+    async (path) => {
+      await request(app.getHttpServer())
+        .post('/api/v1/admin/auth/' + path)
+        .expect(403);
+    },
+  );
   it.each(['account/notifications', 'admin/users/roles'])(
     'protects %s',
     async (path) => {

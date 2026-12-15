@@ -10,7 +10,7 @@ export type AppConfig = {
 
 const appConfig: AppConfig = {
     apiPrefix: '/api',
-    authenticatedEntryPath: '/admin/dashboards/ecommerce',
+    authenticatedEntryPath: '/admin/operations',
     unAuthenticatedEntryPath: '/sign-in',
     locale: 'fa',
     accessTokenPersistStrategy: 'localStorage',

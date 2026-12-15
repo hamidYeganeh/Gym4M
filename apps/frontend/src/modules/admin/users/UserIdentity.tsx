@@ -1,3 +1,4 @@
+import { mediaUrl } from "@repo/api/media/media.endpoints";
 import type { UserSummary, UserRole } from "@repo/api/users/users.dto";
 import Avatar from "@repo/ui/kit/Avatar";
 export const roleNames: Record<UserRole, string> = {
@@ -10,7 +11,15 @@ export function UserIdentity({ user }: { user: UserSummary }) {
   const name = [user.firstname, user.lastname].join(" ").trim();
   return (
     <div className="flex items-center gap-3">
-      <Avatar shape="circle" className="bg-primary-subtle text-primary">
+      <Avatar
+        src={
+          user.avatarId
+            ? mediaUrl("admin", user.avatarId, "preview")
+            : undefined
+        }
+        shape="circle"
+        className="bg-primary-subtle text-primary"
+      >
         {name.charAt(0)}
       </Avatar>
       <div className="text-start">

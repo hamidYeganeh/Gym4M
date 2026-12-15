@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import Screen from "@/features/auth/screens/SetPassword";
 export default function Page() {
-  redirect("/admin/auth/forgot-password");
+  return <Screen role="admin" />;
 }

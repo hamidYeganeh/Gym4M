@@ -114,51 +114,6 @@ export abstract class SessionRoutes {
     response.clearCookie(cookieName(audience), cookieOptions());
   }
 }
-export abstract class PasswordRoutes extends SessionRoutes {
-  @Post('forgot-password')
-  @HttpCode(202)
-  @Header('Cache-Control', 'no-store')
-  forgotPassword(@Body() input: Input, @Req() request: Request) {
-    return this.start('reset', input, request);
-  }
-
-  @Post('login')
-  @HttpCode(200)
-  @Header('Cache-Control', 'no-store')
-  async login(
-    @Body() input: Input,
-    @Req() request: Request,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    const audience = this.role;
-    checkWrite(request);
-    const session = await this.auth.login(
-      audience,
-      audience === 'admin' ? identifier(input) : phoneFrom(input?.phoneNumber),
-      passwordFrom(input?.password, false),
-      request.ip ?? '',
-    );
-    return sessionResponse(audience, response, session);
-  }
-
-  @Post(['reset-password', 'forgot-password/confirm'])
-  @HttpCode(204)
-  @Header('Cache-Control', 'no-store')
-  async confirmReset(@Body() input: Input, @Req() request: Request) {
-    const audience = this.role;
-    checkWrite(request);
-    const { id, code } = challengeFrom(
-      input?.challengeId,
-      input?.code ?? input?.otp,
-    );
-    await this.auth.confirmReset(
-      audience,
-      id,
-      code,
-      passwordFrom(input?.newPassword, true),
-    );
-  }
-}
 export abstract class OtpRoutes extends SessionRoutes {
   @Post('otp')
   @HttpCode(202)
@@ -181,7 +136,97 @@ export abstract class OtpRoutes extends SessionRoutes {
       input?.challengeId,
       input?.code ?? input?.otp,
     );
-    const session = await this.auth.confirmSignIn(audience, id, code);
+    const session = await this.auth.confirmSignIn(
+      audience,
+      id,
+      code,
+      request.get('user-agent'),
+    );
     return sessionResponse(audience, response, session);
+  }
+}
+export abstract class PasswordRoutes extends OtpRoutes {
+  @Post('set-password')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async setPassword(
+    @Body() input: Input,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const audience = this.role;
+    checkWrite(request);
+    const password = passwordFrom(input?.newPassword ?? input?.password, true);
+    const session = await this.auth.setPassword(
+      audience,
+      sessionCookie(request, audience),
+      password,
+      request.get('user-agent'),
+    );
+    return sessionResponse(audience, response, session);
+  }
+
+  @Post('reset/verify')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async verifyReset(
+    @Body() input: Input,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    checkWrite(request);
+    const { id, code } = challengeFrom(input?.challengeId, input?.code);
+    const session = await this.auth.verifyReset(
+      this.role,
+      id,
+      code,
+      request.get('user-agent'),
+    );
+    return sessionResponse(this.role, response, session);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(202)
+  @Header('Cache-Control', 'no-store')
+  forgotPassword(@Body() input: Input, @Req() request: Request) {
+    return this.start('reset', input, request);
+  }
+
+  @Post('login')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async login(
+    @Body() input: Input,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const audience = this.role;
+    checkWrite(request);
+    const session = await this.auth.login(
+      audience,
+      audience === 'admin' ? identifier(input) : phoneFrom(input?.phoneNumber),
+      passwordFrom(input?.password, false),
+      request.ip ?? '',
+      request.get('user-agent'),
+    );
+    return sessionResponse(audience, response, session);
+  }
+
+  @Post(['reset-password', 'forgot-password/confirm'])
+  @HttpCode(204)
+  @Header('Cache-Control', 'no-store')
+  async confirmReset(@Body() input: Input, @Req() request: Request) {
+    const audience = this.role;
+    checkWrite(request);
+    const { id, code } = challengeFrom(
+      input?.challengeId,
+      input?.code ?? input?.otp,
+    );
+    await this.auth.confirmReset(
+      audience,
+      id,
+      code,
+      passwordFrom(input?.newPassword, true),
+    );
   }
 }

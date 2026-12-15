@@ -5,7 +5,7 @@ export type Session = {
     id: string;
     firstname: string;
     lastname: string;
-    birthdate: string;
+    birthdate: string | null;
     phoneNumber: string;
     roles: string[];
   };
@@ -19,7 +19,7 @@ export type Credentials = ({ username: string } | Phone) & { password: string };
 export type NewPassword = { newPassword: string };
 export type AuthCommand =
   | { action: "login"; payload: Credentials }
-  | { action: "otp/confirm"; payload: Verification }
+  | { action: "otp/confirm" | "reset/verify"; payload: Verification }
   | { action: "reset-password"; payload: Verification & NewPassword }
   | { action: "set-password"; payload: NewPassword };
 export type ChallengeAction = "otp" | "forgot-password";

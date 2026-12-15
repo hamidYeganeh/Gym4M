@@ -1,0 +1,24 @@
+(gym) {
+	encode zstd gzip
+	header {
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+	}
+	@api path /api/v1/*
+	handle @api {
+		header Cache-Control "private, no-store"
+		reverse_proxy 127.0.0.1:5038
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{args[0]}
+	}
+}
+
+gym4me.ir {
+	import gym 5030
+}
+
+app.gym4me.ir {
+	import gym 5031
+}

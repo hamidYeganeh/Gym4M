@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useUsers } from "@repo/api/users/users.hooks";
 import type { UsersFilters } from "@repo/api/users/users.dto";
-export function useUsersList() {
+export function useUsersList(trash = false) {
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<UsersFilters>({
+    status: trash ? "trash" : "",
     page: 1,
     pageSize: 10,
     role: "",

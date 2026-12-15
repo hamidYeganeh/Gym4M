@@ -1,18 +1,27 @@
 "use client";
-
-import Link from 'next/link';
-import type { ColumnDef } from "@tanstack/react-table";
+import { usePermissions } from "@repo/api/users/users.hooks";
+import Link from "next/link";
+import { useState } from "react";
+import {
+  TbCloudDownload,
+  TbEye,
+  TbPencil,
+  TbSearch,
+  TbUserPlus,
+  TbFilter,
+} from "react-icons/tb";
 import Input from "@repo/ui/kit/Input";
-import Container from "@/components/shared/Container";
-import AdaptiveCard from "@/components/shared/AdaptiveCard";
-import DataTable from "@/components/shared/DataTable";
+import Button from "@repo/ui/kit/Button";
+import Card from "@repo/ui/kit/Card";
+import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
 import type { UserSummary, UsersFilters } from "@repo/api/users/users.dto";
-import { UserIdentity, UserRoles, roleNames } from "./UserIdentity";
+import { UserIdentity, roleNames } from "./UserIdentity";
 import { useUsersList } from "./useUsersList";
-
-const columns: ColumnDef<UserSummary>[] = [
+import { downloadUsers } from "./downloadUsers";
+const userColumns = (edit: boolean): ColumnDef<UserSummary>[] => [
   {
     id: "name",
+    accessorKey: "lastname",
     header: "نام و نام خانوادگی",
     cell: ({ row }) => (
       <Link href={"/admin/users/" + row.original.id}>
@@ -21,101 +30,197 @@ const columns: ColumnDef<UserSummary>[] = [
     ),
   },
   {
-    id: "phone",
+    accessorKey: "email",
+    header: "ایمیل",
+    cell: ({ row }) => <bdi>{row.original.email || "—"}</bdi>,
+  },
+  {
+    accessorKey: "phoneNumber",
     header: "شماره موبایل",
     cell: ({ row }) => <bdi dir="ltr">{row.original.phoneNumber}</bdi>,
   },
   {
-    id: "roles",
-    header: "نقش‌ها",
-    cell: ({ row }) => <UserRoles roles={row.original.roles} />,
+    accessorKey: "city",
+    header: "شهر",
+    cell: ({ row }) => row.original.city || "—",
   },
   {
-    id: "details",
+    accessorKey: "blocked",
+    header: "وضعیت",
+    cell: ({ row }) =>
+      row.original.blocked ? (
+        <span className="rounded-md px-3 py-1 bg-rose-200 text-rose-950">
+          مسدود
+        </span>
+      ) : (
+        <span className="rounded-md px-3 py-1 bg-emerald-200 text-emerald-950">
+          فعال
+        </span>
+      ),
+  },
+  {
+    id: "actions",
+    enableSorting: false,
     header: "",
     cell: ({ row }) => (
-      <Link
-        className="font-semibold text-primary whitespace-nowrap"
-        href={"/admin/users/" + row.original.id}
-      >
-        مشاهده جزئیات
-      </Link>
+      <div className="flex gap-4 text-xl">
+        <Link
+          className="hover:text-primary"
+          hidden={!edit || !!row.original.deleted}
+          aria-label="ویرایش"
+          href={"/admin/users/" + row.original.id + "/edit"}
+        >
+          <TbPencil />
+        </Link>
+        <Link
+          className="hover:text-primary"
+          aria-label="مشاهده جزئیات"
+          href={"/admin/users/" + row.original.id}
+        >
+          <TbEye />
+        </Link>
+      </div>
     ),
   },
 ];
-export default function UsersList() {
-  const { query, filters, changeFilters, search, setSearch } = useUsersList();
-  const { data } = query;
+export default function UsersList({ trash = false }: { trash?: boolean }) {
+  const can = usePermissions();
+  const { query, filters, changeFilters, search, setSearch } =
+    useUsersList(trash);
+  const [show, toggle] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const rows = query.data?.items ?? [];
+  const chosen = rows.filter((row) => selected.includes(row.id));
+  const active = !!(filters.status || filters.role);
+  function update(v: Partial<UsersFilters>) {
+    setSelected([]);
+    changeFilters(trash ? { ...v, status: "trash" } : v);
+  }
   return (
-    <Container>
-      <AdaptiveCard>
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3>
-              کاربران{" "}
-              {data && (
-                <span className="text-sm text-gray-500">
-                  ({data.total.toLocaleString("fa-IR")})
-                </span>
-              )}
-            </h3>
-            <Link href="/admin/users/roles" className="text-primary font-semibold">
-              درخواست‌های نقش
+    <Card>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="me-auto">
+            {trash ? "زباله‌دان کاربران" : "کاربران"}
+            <small className="text-sm text-gray-500">
+              {query.data?.total.toLocaleString("fa-IR")}
+            </small>
+          </h3>
+          <Link className="mx-2" href="/admin/users/roles">
+            درخواست‌های نقش
+          </Link>
+          <Button
+            icon={<TbCloudDownload />}
+            disabled={!rows.length}
+            onClick={() => downloadUsers(chosen.length ? chosen : rows)}
+          >
+            {chosen.length ? "دانلود انتخاب‌شده‌ها" : "دانلود صفحه"}
+          </Button>
+          {can("users.create") && !trash && (
+            <Link
+              href="/admin/users/create"
+              className="inline-flex gap-2 items-center rounded-xl bg-primary text-gray-950 font-bold px-5 h-12"
+            >
+              <TbUserPlus size={20} />
+              افزودن کاربر
             </Link>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <div className="grow min-w-0">
+            <Input
+              prefix={<TbSearch />}
+              type="search"
+              aria-label="جستجوی کاربران"
+              placeholder="جستجوی سریع نام، ایمیل، شهر یا موبایل…"
+              value={search}
+              maxLength={120}
+              onChange={(e) => {
+                setSelected([]);
+                setSearch(e.target.value);
+              }}
+            />
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
-            <div className="sm:w-96">
-              <Input
-                type="search"
-                aria-label="جستجوی کاربران"
-                placeholder="نام، نام کاربری یا شماره موبایل"
-                maxLength={120}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
+          <Button
+            icon={<TbFilter />}
+            aria-expanded={show}
+            onClick={() => toggle(!show)}
+          >
+            فیلتر{active ? " •" : ""}
+          </Button>
+        </div>
+        {show && (
+          <div className="flex flex-wrap gap-3">
             <select
-              aria-label="فیلتر نقش"
-              className="rounded-xl border bg-white dark:bg-gray-800 px-4 py-2"
+              className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+              aria-label="نقش"
               value={filters.role}
-              onChange={(event) =>
-                changeFilters({
-                  role: event.target.value as UsersFilters["role"],
-                })
+              onChange={(e) =>
+                update({ role: e.target.value as UsersFilters["role"] })
               }
             >
               <option value="">همه نقش‌ها</option>
-              {Object.entries(roleNames).map(([key, title]) => (
-                <option key={key} value={key}>
+              {Object.entries(roleNames).map(([id, title]) => (
+                <option key={id} value={id}>
                   {title}
                 </option>
               ))}
             </select>
+            <select
+              className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+              hidden={trash}
+              aria-label="وضعیت"
+              value={filters.status ?? ""}
+              onChange={(e) =>
+                update({ status: e.target.value as UsersFilters["status"] })
+              }
+            >
+              <option value="">همه وضعیت‌ها</option>
+              <option value="active">فعال</option>
+              <option value="blocked">مسدود</option>
+            </select>
+            <Button onClick={() => update({ status: "", role: "" })}>
+              پاک کردن فیلترها
+            </Button>
           </div>
-          {query.isError ? (
-            <p role="alert">
-              دریافت کاربران انجام نشد.{" "}
-              <button className="text-primary" onClick={() => query.refetch()}>
-                تلاش مجدد
-              </button>
-            </p>
-          ) : (
+        )}
+        {query.isError ? (
+          <p role="alert">
+            دریافت کاربران انجام نشد.{" "}
+            <button onClick={() => query.refetch()}>تلاش مجدد</button>
+          </p>
+        ) : (
+          <div className="overflow-auto whitespace-nowrap">
             <DataTable
-              columns={columns}
-              data={data?.items ?? []}
+              columns={userColumns(can("users.edit"))}
+              data={rows}
+              selectable
+              checkboxChecked={(row) => selected.includes(row.id)}
+              indeterminateCheckboxChecked={() =>
+                !!rows.length && chosen.length === rows.length
+              }
+              onCheckBoxChange={(on, row) =>
+                setSelected((ids) =>
+                  on ? [...ids, row.id] : ids.filter((id) => id !== row.id),
+                )
+              }
+              onIndeterminateCheckBoxChange={(on) =>
+                setSelected(on ? rows.map((r) => r.id) : [])
+              }
               loading={query.isPending}
-              noData={data?.items.length === 0}
+              noData={query.data?.total === 0}
               pagingData={{
                 pageIndex: filters.page,
                 pageSize: filters.pageSize,
-                total: data?.total ?? 0,
+                total: query.data?.total ?? 0,
               }}
-              onPaginationChange={(page) => changeFilters({ page })}
-              onSelectChange={(pageSize) => changeFilters({ pageSize })}
+              onPaginationChange={(page) => update({ page })}
+              onSelectChange={(pageSize) => update({ pageSize })}
+              onSort={({ key, order }) => update({ sort: String(key), order })}
             />
-          )}
-        </div>
-      </AdaptiveCard>
-    </Container>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }

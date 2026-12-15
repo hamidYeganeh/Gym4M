@@ -8,7 +8,10 @@ export type RequestOptions = {
   origin?: string;
   cookie?: string;
 };
-type Options = RequestOptions & { method?: "POST" | "PATCH"; body?: object };
+type Options = RequestOptions & {
+  method?: "POST" | "PATCH" | "DELETE";
+  body?: object;
+};
 async function send(path: string, options: Options): Promise<Response> {
   const { method, body, origin, cookie, signal } = options;
   const timeout = AbortSignal.timeout(origin ? 5000 : 15000);

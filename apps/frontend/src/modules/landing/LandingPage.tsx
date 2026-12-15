@@ -9,7 +9,7 @@ import {
 import { LandingFooter, LandingHeader } from "./Navigation";
 import { PortalLinks } from "./PortalLinks";
 import { Preview } from "./Preview";
-import { DashboardGallery } from "./DashboardGallery";
+
 import styles from "./landing.module.css";
 
 const features = [
@@ -27,9 +27,9 @@ const features = [
   },
   {
     icon: LuChartNoAxesCombined,
-    title: "داشبوردهای مدیریتی",
-    text: "نمونه‌های فروش، تحلیل داده‌ها، پروژه‌ها و بازاریابی را مقایسه کنید.",
-    href: "/landing/demos",
+    title: "داشبورد مدیریت",
+    text: "آمار کاربران، درخواست‌های باز و آخرین فعالیت‌های سامانه را ببینید.",
+    href: "/admin/operations",
   },
 ];
 
@@ -56,9 +56,9 @@ function Hero() {
           </Link>
           <Link
             className="rounded-xl border border-foreground/20 bg-background px-6 py-3 hover:border-primary"
-            href="/landing/demos"
+            href="/admin/operations"
           >
-            مشاهده دمو
+            داشبورد مدیریت
           </Link>
         </div>
         <div className="mt-14 [mask-image:linear-gradient(black_70%,transparent)]">
@@ -124,10 +124,7 @@ export default function LandingPage() {
       <main>
         <Hero />
         <Features />
-        <h2 className="mt-12 text-center text-3xl font-black">
-          پیش‌نمایش داشبوردها
-        </h2>
-        <DashboardGallery />
+
         <Technology />
         <PortalLinks />
       </main>

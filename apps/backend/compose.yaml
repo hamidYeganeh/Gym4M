@@ -1,0 +1,44 @@
+name: gym4me-services
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6385:6379"
+    command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
+    volumes:
+      - queue:/data
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    network_mode: container:gym4me-db
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+    volumes:
+      - backups:/backups
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        umask 077
+        while true; do
+          file=/backups/gym4me-$$(date -u +%F).dump
+          pg_dump -Fc --dbname="$$(echo "$$DATABASE_URL" | sed 's/:5438\//:5432\//')" -f "$$file.tmp"
+          pg_restore --list "$$file.tmp" >/dev/null
+          mv "$$file.tmp" "$$file"
+          find /backups -name 'gym4me-*.dump' -mtime +14 -delete
+          sleep 86400
+        done
+  minio:
+    profiles: ["s3"]
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9001"
+    ports: ["127.0.0.1:9000:9000","127.0.0.1:9001:9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY}
+    volumes:
+      - objects:/data
+volumes:
+  queue:
+  objects:
+  backups:

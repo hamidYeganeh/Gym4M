@@ -1,7 +1,7 @@
 import { useAuthenticate } from "@repo/api/auth/auth.hooks";
-import type { AuthCommand, AuthRole } from "@repo/api/auth/auth.dto";
+import type { AuthCommand, Audience } from "@repo/api/auth/auth.dto";
 import { ApiError } from "@repo/api/http";
-export function useAuthSubmission(role: AuthRole) {
+export function useAuthSubmission(role: Audience) {
   const mutation = useAuthenticate(role);
   const base = "/" + role + "/auth/";
   function submit(command: AuthCommand) {
