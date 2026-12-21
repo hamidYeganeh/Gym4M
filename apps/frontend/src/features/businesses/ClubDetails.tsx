@@ -1,7 +1,9 @@
 "use client";
+import { useRouter } from "next/navigation";
 import ReceptionPanel from "./ReceptionPanel";
 import Link from "next/link";
-import { useState } from "react";
+import { TbChevronLeft, TbChevronRight } from "react-icons/tb";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import Avatar from "@repo/ui/kit/Avatar";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
@@ -24,18 +26,116 @@ const transitions: Record<Status, string[]> = {
   suspended: ["activate"],
   trash: ["restore"],
 };
+function ClubTabs({
+  children,
+  active,
+}: {
+  children: ReactNode;
+  active: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, change] = useState({ start: false, end: false });
+  function sync() {
+    const el = ref.current;
+    if (el)
+      change({
+        start: Math.abs(el.scrollLeft) > 1,
+        end: Math.abs(el.scrollLeft) + el.clientWidth < el.scrollWidth - 1,
+      });
+  }
+  useEffect(() => {
+    const el = ref.current!;
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    el.children[active]?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
+    sync();
+    return () => ro.disconnect();
+  }, [active]);
+  return (
+    <div className="flex items-center gap-1 border-b mb-6 min-w-0">
+      <button
+        type="button"
+        className="p-1 disabled:opacity-20"
+        aria-label="تب‌های قبلی"
+        disabled={!edges.start}
+        onClick={() => ref.current?.scrollBy({ left: 210, behavior: "smooth" })}
+      >
+        <TbChevronRight size={20} />
+      </button>
+      <div
+        role="tablist"
+        aria-label="بخش‌های باشگاه"
+        ref={ref}
+        dir="rtl"
+        className="min-w-0 flex grow overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&>button]:shrink-0"
+        style={{
+          maskImage:
+            "linear-gradient(to right," +
+            (edges.end ? "transparent" : "black") +
+            ",black 24px,black calc(100% - 24px)," +
+            (edges.start ? "transparent" : "black") +
+            ")",
+        }}
+        onScroll={sync}
+        onKeyDown={(e) => {
+          const el = ref.current!;
+          const i = Array.from(el.children).indexOf(e.target as Element);
+          const next =
+            e.key === "ArrowLeft"
+              ? i + 1
+              : e.key === "ArrowRight"
+                ? i - 1
+                : e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? el.children.length - 1
+                    : null;
+          if (next !== null) {
+            e.preventDefault();
+            (
+              el.children[
+                (next + el.children.length) % el.children.length
+              ] as HTMLElement
+            ).focus();
+          }
+        }}
+      >
+        {children}
+      </div>
+      <button
+        type="button"
+        className="p-1 disabled:opacity-20"
+        aria-label="تب‌های بعدی"
+        disabled={!edges.end}
+        onClick={() =>
+          ref.current?.scrollBy({ left: -210, behavior: "smooth" })
+        }
+      >
+        <TbChevronLeft size={20} />
+      </button>
+    </div>
+  );
+}
 export default function ClubDetails({
   portal,
   id,
+  owner,
   initial = 0,
 }: {
   portal: Portal;
   id: string;
+  owner?: string;
   initial?: number;
 }) {
+  const router = useRouter();
   const [tab, set] = useState(initial);
   const { detail, change, resources, writable } = useClubs(portal, id, true);
   const club = detail.data;
+  if (owner && club && owner !== club.owner)
+    return <p>باشگاه متعلق به این کسب‌وکار نیست.</p>;
   if (!club)
     return (
       <p>{detail.isError ? "باشگاه پیدا نشد." : "در حال دریافت اطلاعات…"}</p>
@@ -64,7 +164,7 @@ export default function ClubDetails({
   return (
     <main className="space-y-5">
       <Link href={base(portal)}>بازگشت به باشگاه‌ها</Link>
-      <div className="grid lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)] items-start gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(260px,1fr)_minmax(0,2fr)] items-start gap-5">
         <Card>
           <div className="space-y-5 text-center">
             {p.cover && (
@@ -128,8 +228,8 @@ export default function ClubDetails({
             )}
           </div>
         </Card>
-        <Card>
-          <div className="flex flex-wrap gap-1 border-b mb-6">
+        <Card className="min-w-0 overflow-hidden">
+          <ClubTabs active={tab}>
             {[
               "نمای کلی",
               "شعب",
@@ -146,14 +246,34 @@ export default function ClubDetails({
               <button
                 key={s}
                 className="px-3 py-3 font-bold cursor-pointer border-b-2 border-transparent aria-pressed:border-primary aria-pressed:text-emerald-700 dark:aria-pressed:text-primary"
+                role="tab"
+                id={"club-tab-" + i}
+                aria-selected={tab === i}
+                aria-controls="club-section"
                 aria-pressed={tab === i}
-                onClick={() => set(i)}
+                onClick={() =>
+                  admin && i === 9
+                    ? router.push(
+                        base(portal) +
+                          "/" +
+                          club.owner +
+                          "/clubs/" +
+                          id +
+                          "/slots",
+                      )
+                    : set(i)
+                }
               >
                 {s}
               </button>
             ))}
-          </div>
-          <div className="space-y-4">
+          </ClubTabs>
+          <div
+            role="tabpanel"
+            id="club-section"
+            aria-labelledby={"club-tab-" + tab}
+            className="space-y-4"
+          >
             {tab === 0 && (
               <>
                 <h5>معرفی مجموعه</h5>

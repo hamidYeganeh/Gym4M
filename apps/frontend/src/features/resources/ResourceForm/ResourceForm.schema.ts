@@ -10,13 +10,31 @@ export const schema = z.object({
   icon: z.string().max(10000),
   imageId: z.string(),
   parentId: z.string(),
+  latitude: z.string().optional(),
+  longitude: z.string().optional(),
 });
 
 export const forResource = (kind: string) =>
-  schema.refine(
-    (v) =>
-      !kind.startsWith("locations/") ||
-      kind === "locations/province" ||
-      !!v.parentId,
-    { path: ["parentId"], message: "محدوده بالادست را انتخاب کنید" },
-  );
+  schema
+    .refine(
+      (v) =>
+        kind !== "locations/city" ||
+        (!v.latitude && !v.longitude) ||
+        Boolean(
+          v.latitude &&
+          v.longitude &&
+          Math.abs(Number(v.latitude)) <= 90 &&
+          Math.abs(Number(v.longitude)) <= 180,
+        ),
+      {
+        path: ["latitude"],
+        message: "عرض و طول جغرافیایی را با هم و در بازه معتبر وارد کنید",
+      },
+    )
+    .refine(
+      (v) =>
+        !kind.startsWith("locations/") ||
+        kind === "locations/province" ||
+        !!v.parentId,
+      { path: ["parentId"], message: "محدوده بالادست را انتخاب کنید" },
+    );

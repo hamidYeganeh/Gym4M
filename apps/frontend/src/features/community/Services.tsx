@@ -1,9 +1,13 @@
 "use client";
+import { Insights, Metrics, localDay } from "../portal/Insights";
+import KitSelect from "@/components/shared/KitSelect";
+import { usePagedList, useRouteValue } from "../portal/ListTools";
 import { CoachForm } from "./CoachForm/CoachForm";
 import { AssignForm } from "./AssignForm/AssignForm";
 import { PassForm } from "./PassForm/PassForm";
 import { OfferForm } from "./OfferForm/OfferForm";
-import { CampaignForm } from "./CampaignForm/CampaignForm";
+import { Reviews, Offers } from "./Management";
+import Input from "@repo/ui/kit/Input";
 import { ReplyForm } from "./ReplyForm/ReplyForm";
 import { TicketForm } from "./TicketForm/TicketForm";
 import { AnswerForm } from "./AnswerForm/AnswerForm";
@@ -12,7 +16,7 @@ import { CreditForm } from "./CreditForm/CreditForm";
 import { CloseForm } from "./CloseForm/CloseForm";
 import { PriceForm } from "./PriceForm/PriceForm";
 import { PublishForm } from "./PublishForm/PublishForm";
-import { useState } from "react";
+import { useParams } from "next/navigation";
 import { useSession } from "@repo/api/auth/auth.hooks";
 import { useCommunity } from "@repo/api/community/community.hooks";
 import type { Action } from "@repo/api/community/community.dto";
@@ -41,10 +45,74 @@ const n = (v: number) => v.toLocaleString("fa-IR");
 export default function Services({ portal }: { portal: "admin" | "business" }) {
   const admin = portal === "admin";
   const user = useSession(portal).data?.user.id ?? "";
-  const [id, choose] = useState("");
+  const [id, choose] = useRouteValue<string>("club", "");
   const { view, submit } = useCommunity(portal, user, id || undefined);
-  const [section, select] = useState(admin ? "tickets" : "members");
+  const section = useParams<{ section?: string }>().section;
   const d = view.data;
+  const [query, search] = useRouteValue<string>("find", "");
+  const [ticketStatus, setTicketStatus] = useRouteValue<string>(
+    "ticketStatus",
+    "",
+  );
+  const matches = (...parts: unknown[]) =>
+    parts.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  const credits = usePagedList(
+    (d?.credits ?? []).filter((r) => matches(r.name, r.receipt)),
+    (r) => r.name,
+    "credits",
+  );
+  const contracts = usePagedList(
+    (d?.clubs ?? []).filter((r) => matches(r.name)),
+    (r) => r.name,
+    "contracts",
+  );
+  const staffList = usePagedList(
+    (d?.staff ?? []).filter((r) => matches(r.name, r.profile)),
+    (row) => row.name ?? "",
+    "staff",
+  );
+  const membersList = usePagedList(
+    d?.members ?? [],
+    (row) => row.name ?? "",
+    "members",
+  );
+  const passesList = usePagedList(
+    d?.passes ?? [],
+    (row) => row.name ?? "",
+    "passes",
+  );
+  const coachesList = usePagedList(
+    d?.coaches ?? [],
+    (row) => row.name ?? "",
+    "coaches",
+  );
+  const closuresList = usePagedList(
+    d?.closures ?? [],
+    (row) => row.day,
+    "closures",
+  );
+  const [caseId, focusCase] = useRouteValue<string>("case", "");
+  const casesList = usePagedList(
+    (d?.cases ?? []).filter(
+      (c) =>
+        (!caseId || c.id === caseId) &&
+        matches(c.name, c.body, c.id) &&
+        (!ticketStatus || ticketStatus === (c.closed ? "closed" : "open")),
+    ),
+    (row) => row.name ?? "",
+    "cases",
+  );
+  const reviewsList = usePagedList(
+    d?.reviews ?? [],
+    (row) => row.name ?? "",
+    "reviews",
+  );
+  const offersList = usePagedList(d?.offers ?? [], (row) => row.code, "offers");
+  const bannersList = usePagedList(
+    (d?.banners ?? []).filter((r) => matches(r.title, r.body)),
+    (row) => row.title,
+    "banners",
+  );
   if (view.isError)
     return (
       <Card>
@@ -75,6 +143,7 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
       return;
     submit.mutate(body);
   };
+  const currentTerm = d.terms?.find((t) => t.club === club);
   const props = { save, busy: submit.isPending, club };
   const metric = d.metrics?.[0];
   const tabs = admin
@@ -88,16 +157,21 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
         "terms",
         "tickets",
       ];
-  const tab = tabs.includes(section) ? section : tabs[0];
+  const tab = section ? (tabs.includes(section) ? section : null) : tabs[0];
   if (!tab) return <p>دسترسی به خدمات فعال نیست.</p>;
-  const offers = d.offers ?? [],
+  const offers = (d.offers ?? []).filter(
+      (o) => o.active !== false && Date.parse(o.expires) > Date.now(),
+    ),
     clubs = d.clubs ?? [];
   return (
-    <main className="space-y-5 min-w-0" dir="rtl">
+    <main className="community-panel space-y-5 min-w-0" dir="rtl">
       <header className="flex flex-wrap justify-between gap-4">
-        <h3>{admin ? "مدیریت خدمات" : "خدمات باشگاه"}</h3>
+        <div>
+          <small>{admin ? "مدیریت خدمات" : "خدمات باشگاه"}</small>
+          <h3>{labels[tab]}</h3>
+        </div>
         {(!admin || tab === "terms") && clubs.length > 0 && (
-          <select
+          <KitSelect
             className={inputClass + " sm:max-w-xs"}
             aria-label="باشگاه"
             value={club}
@@ -111,46 +185,26 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                 {c.name}
               </option>
             ))}
-          </select>
+          </KitSelect>
         )}
       </header>
-      {metric && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
+      {!admin && metric && (
+        <Metrics
+          items={[
             ["مشتری", metric.customers],
             ["رزرو", metric.total],
             ["پذیرش", metric.visits],
             ["لغو", metric.cancelled],
-          ].map(([title, v]) => (
-            <Card key={title}>
-              {title}
-              <h4>{n(Number(v))}</h4>
-            </Card>
-          ))}
-        </div>
+          ]}
+        />
       )}
-      <div className="flex flex-wrap gap-2">
-        {tabs.map((k) => (
-          <Button
-            key={k}
-            size="sm"
-            variant={tab === k ? "solid" : "default"}
-            onClick={() => {
-              select(k);
-              submit.reset();
-            }}
-          >
-            {labels[k]}
-          </Button>
-        ))}
-      </div>
       {submit.isError && (
-        <p role="alert" className="text-red-500">
+        <p role="alert" className="text-error">
           عملیات انجام نشد. اطلاعات، دسترسی یا موارد تکراری را بررسی کنید.
         </p>
       )}
       {submit.isSuccess && (
-        <p role="status" className="text-emerald-500">
+        <p role="status" className="text-success">
           ثبت شد • {n(submit.data.affected)} مورد
         </p>
       )}
@@ -160,12 +214,34 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
           ":" +
           tab +
           ":" +
-          submit.data?.affected +
-          ":" +
-          submit.isSuccess
+          (admin && ["reviews", "discount"].includes(tab)
+            ? "manage"
+            : submit.data?.affected)
         }
       >
-        <h5 className="mb-3">{labels[tab]}</h5>
+        {admin &&
+          ["tickets", "content", "access", "credit", "terms"].includes(tab) && (
+            <div className="flex flex-wrap gap-3 mb-4">
+              <div className="grow">
+                <Input
+                  placeholder="جست‌وجو در فهرست"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </div>
+              {tab === "tickets" && (
+                <KitSelect
+                  aria-label="وضعیت درخواست"
+                  value={ticketStatus}
+                  onChange={(e) => setTicketStatus(e.target.value)}
+                >
+                  <option value="">همه درخواست‌ها</option>
+                  <option value="open">منتظر پاسخ</option>
+                  <option value="closed">بسته شده</option>
+                </KitSelect>
+              )}
+            </div>
+          )}
         {!club && (!admin || tab === "terms") && tab !== "tickets" ? (
           <p>
             ابتدا یک باشگاه ثبت کنید. مدیریت خدمات به مالک باشگاه اختصاص دارد.
@@ -174,7 +250,9 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
           <>
             {tab === "access" && (
               <>
-                {d.staff?.map((s) => (
+                {!staffList.data.length && <p>کاربری پیدا نشد.</p>}{" "}
+                {staffList.controls}
+                {staffList.data.map((s) => (
                   <article key={s.id} className="py-4 border-t">
                     <b>
                       {s.name} • {s.profile}
@@ -237,7 +315,8 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                 </p>
                 <PassForm {...props} />
                 <h6>مشتریان به ترتیب مراجعه</h6>
-                {d.members?.map((m) => (
+                {membersList.controls}
+                {membersList.data.map((m) => (
                   <p className="py-3 border-b" key={m.id}>
                     {m.name} • {n(m.visits)} مراجعه •{" "}
                     {m.last ? date(m.last) : "بدون پذیرش"}
@@ -245,7 +324,8 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                 ))}
                 {!d.members?.length && <p>هنوز عضوی ندارید.</p>}
                 <h6 className="mt-5">بسته‌های صادرشده</h6>
-                {d.passes?.map((p) => (
+                {passesList.controls}
+                {passesList.data.map((p) => (
                   <p key={p.id}>
                     {p.name} • {p.label} •{" "}
                     {p.remaining == null ? "نامحدود" : n(p.remaining) + " جلسه"}{" "}
@@ -258,7 +338,8 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
               <>
                 <p>شماره حسابی را وارد کنید که نقش مربی دارد.</p>
                 <CoachForm {...props} />
-                {d.coaches?.map((c) => (
+                {coachesList.controls}
+                {coachesList.data.map((c) => (
                   <div
                     className="flex items-center justify-between gap-3 py-2"
                     key={c.id}
@@ -308,7 +389,8 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                   برای تعطیلی یک روز، ابتدا سانس‌های آن را بررسی و لغو کنید.
                 </p>
                 <CloseForm {...props} />
-                {d.closures?.map((c) => (
+                {closuresList.controls}
+                {closuresList.data.map((c) => (
                   <Button
                     key={c.day}
                     onClick={() =>
@@ -333,27 +415,83 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                     }}
                   />
                 )}
-                {d.cases?.map((c) => (
-                  <article key={c.id} className="py-4 border-t break-words">
-                    <b>
-                      {c.name} • {topics[c.kind as keyof typeof topics]}
-                    </b>
-                    <p>{c.body}</p>
-                    {c.closed ? (
-                      <p>پاسخ • {c.reply}</p>
-                    ) : admin ? (
-                      <AnswerForm {...props} target={c.id} />
-                    ) : (
-                      <small>منتظر پاسخ</small>
-                    )}
+                {caseId && (
+                  <Button size="sm" onClick={() => focusCase("")}>
+                    همه درخواست‌ها
+                  </Button>
+                )}{" "}
+                {casesList.controls}
+                {casesList.data.map((c) => (
+                  <article
+                    key={c.id}
+                    className="my-4 p-5 rounded-2xl border grid lg:grid-cols-[minmax(0,2fr)_minmax(210px,1fr)] gap-5 break-words"
+                  >
+                    <div className="space-y-4">
+                      <button
+                        className="text-xs rounded-lg bg-gray-400/10 p-2"
+                        onClick={() => focusCase(c.id)}
+                      >
+                        #{c.id.slice(0, 8)}
+                      </button>
+                      <h5>
+                        {c.name} •{" "}
+                        {topics[c.kind as keyof typeof topics] || c.kind}
+                      </h5>
+                      <p>{c.body}</p>
+                      {c.closed ? (
+                        <p className="rounded-xl p-4 bg-gray-400/10">
+                          پاسخ • {c.reply}
+                        </p>
+                      ) : admin ? (
+                        <AnswerForm {...props} target={c.id} />
+                      ) : (
+                        <small>منتظر پاسخ</small>
+                      )}
+                    </div>
+                    <aside className="border-s ps-5 space-y-4">
+                      <h6>روند رسیدگی</h6>
+                      <span
+                        className={
+                          "inline-block px-3 py-1 rounded-lg " +
+                          (c.closed
+                            ? "bg-success-subtle text-success"
+                            : "bg-primary-subtle text-primary")
+                        }
+                      >
+                        {c.closed ? "بسته شده" : "منتظر پاسخ"}
+                      </span>
+                      <p>
+                        ● ثبت درخواست · {c.name}
+                        <br />
+                        {c.created_at &&
+                          new Date(c.created_at).toLocaleString("fa-IR")}
+                      </p>
+                      {c.closed && (
+                        <p>
+                          ● پاسخ پشتیبانی · {c.responder}
+                          <br />
+                          {c.answered &&
+                            new Date(c.answered).toLocaleString("fa-IR")}
+                        </p>
+                      )}
+                    </aside>
                   </article>
                 ))}
-                {!d.cases?.length && "درخواستی ثبت نشده است."}
+                {!casesList.data.length && "درخواستی ثبت نشده است."}
               </>
             )}
-            {tab === "reviews" && (
+            {admin && tab === "reviews" && (
+              <Reviews
+                data={d}
+                save={save}
+                busy={submit.isPending}
+                failed={submit.isError}
+              />
+            )}
+            {!admin && tab === "reviews" && (
               <>
-                {d.reviews?.map((r) => (
+                {reviewsList.controls}
+                {reviewsList.data.map((r) => (
                   <article key={r.id} className="py-4 border-t break-words">
                     <b>
                       {r.name} ★ {n(r.stars)}
@@ -380,10 +518,20 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                 {!d.reviews?.length && "نظری ثبت نشده است."}
               </>
             )}
-            {tab === "discount" && (
+            {admin && tab === "discount" && (
+              <Offers
+                data={d}
+                save={save}
+                busy={submit.isPending}
+                failed={submit.isError}
+                success={submit.isSuccess}
+              />
+            )}
+            {!admin && tab === "discount" && (
               <>
-                {admin ? <CampaignForm {...props} /> : <OfferForm {...props} />}
-                {offers.map((o) => (
+                <OfferForm {...props} />
+                {offersList.controls}
+                {offersList.data.map((o) => (
                   <div
                     className="flex flex-wrap justify-between items-center py-3 border-t"
                     key={o.id}
@@ -409,6 +557,52 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
             )}
             {tab === "terms" && (
               <>
+                {admin && (
+                  <>
+                    <h5>وضعیت قرارداد باشگاه‌ها</h5>
+                    {contracts.controls}
+                    <div className="overflow-auto max-h-80 mb-5">
+                      <table className="table-default w-full whitespace-nowrap">
+                        <thead>
+                          <tr>
+                            <th>باشگاه</th>
+                            <th>کمیسیون</th>
+                            <th>مهلت لغو</th>
+                            <th>عملیات</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {contracts.data.map((r) => {
+                            const t = d.terms?.find((x) => x.club === r.id);
+                            return (
+                              <tr
+                                key={r.id}
+                                className={
+                                  r.id === club ? "bg-primary-subtle" : ""
+                                }
+                              >
+                                <td>{r.name}</td>
+                                <td>
+                                  {t ? n(t.commission / 100) + "٪" : "ثبت نشده"}
+                                </td>
+                                <td>{t ? n(t.cutoff) + " دقیقه" : "—"}</td>
+                                <td>
+                                  <Button
+                                    size="xs"
+                                    onClick={() => choose(r.id)}
+                                  >
+                                    {t ? "مشاهده و ویرایش" : "تنظیم قرارداد"}
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <h5>{clubs.find((r) => r.id === club)?.name}</h5>
+                  </>
+                )}
                 {d.terms
                   ?.filter((t) => t.club === club)
                   .map((t) => (
@@ -425,7 +619,21 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                 {!d.terms?.some((t) => t.club === club) && (
                   <p>قرارداد اختصاصی ثبت نشده است.</p>
                 )}
-                {admin && <TermsForm {...props} />}
+                {admin && (
+                  <TermsForm
+                    key={club}
+                    {...props}
+                    initial={
+                      currentTerm
+                        ? {
+                            commission: currentTerm.commission,
+                            cutoff: currentTerm.cutoff,
+                            body: currentTerm.contract,
+                          }
+                        : undefined
+                    }
+                  />
+                )}
               </>
             )}
             {tab === "credit" && (
@@ -435,12 +643,33 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
                   خرج ورزشکار افزوده می‌شود.
                 </p>
                 <CreditForm {...props} />
+                <h5>سوابق افزایش اعتبار</h5>
+                {credits.controls}
+                {credits.data.map((r) => (
+                  <article
+                    key={r.id}
+                    className="flex gap-4 flex-wrap items-center"
+                  >
+                    <b className="grow">{r.name}</b>
+                    <span>{r.receipt}</span>
+                    <time>{date(r.created_at)}</time>
+                    <strong>{n(r.amount)} تومان</strong>
+                  </article>
+                ))}
+                {!credits.data.length && <p>سابقه‌ای پیدا نشد.</p>}
               </>
             )}
             {tab === "content" && (
               <>
-                <PublishForm {...props} />
-                {d.banners?.map((b) => (
+                <details>
+                  <summary className="cursor-pointer text-primary py-3">
+                    + انتشار اطلاعیه جدید
+                  </summary>
+                  <PublishForm {...props} />
+                </details>
+                {!bannersList.data.length && <p>اطلاعیه‌ای پیدا نشد.</p>}
+                {bannersList.controls}
+                {bannersList.data.map((b) => (
                   <article className="py-4 border-t break-words" key={b.id}>
                     <b>{b.title}</b>
                     <p>{b.body}</p>
@@ -464,6 +693,53 @@ export default function Services({ portal }: { portal: "admin" | "business" }) {
           </>
         )}
       </Card>
+      {tab === "discount" && offers.length > 0 && (
+        <Insights
+          future
+          title="زمان پایان تخفیف‌های فعال"
+          series={["انقضا"]}
+          points={offers.map((o) => ({ day: localDay(o.expires), a: 1 }))}
+          groupTitle="درصد تخفیف فعال"
+          groups={[
+            ["تا ۱۰٪", offers.filter((o) => o.percent <= 10).length],
+            [
+              "۱۱ تا ۲۵٪",
+              offers.filter((o) => o.percent > 10 && o.percent <= 25).length,
+            ],
+            ["بیش از ۲۵٪", offers.filter((o) => o.percent > 25).length],
+          ]}
+        />
+      )}
+      {tab === "tickets" && !!d.cases?.length && (
+        <Insights
+          title="درخواست‌های ورودی"
+          series={["ثبت درخواست"]}
+          points={d.cases.flatMap((t) =>
+            t.created_at ? [{ day: localDay(t.created_at), a: 1 }] : [],
+          )}
+          groupTitle="وضعیت درخواست‌ها"
+          groups={[
+            ["باز", d.cases.filter((t) => !t.closed).length],
+            ["بسته", d.cases.filter((t) => t.closed).length],
+          ]}
+        />
+      )}
+      {tab === "reviews" && !!d.reviews?.length && (
+        <Insights
+          title="نظرات ثبت‌شده"
+          series={["نظر", "دارای پاسخ"]}
+          points={d.reviews.flatMap((t) =>
+            t.created_at
+              ? [{ day: localDay(t.created_at), a: 1, b: t.reply ? 1 : 0 }]
+              : [],
+          )}
+          groupTitle="توزیع امتیازها"
+          groups={[5, 4, 3, 2, 1].map((star) => [
+            n(star) + " ستاره",
+            d.reviews!.filter((r) => r.stars === star).length,
+          ])}
+        />
+      )}
     </main>
   );
 }

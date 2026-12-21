@@ -1,4 +1,6 @@
 "use client";
+import { useSession } from "@repo/api/auth/auth.hooks";
+import { useParentOptions } from "@repo/api/resources/resources.hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
@@ -31,6 +33,8 @@ function Editor({ user }: { user?: UserDetails }) {
   const file = useRef<HTMLInputElement>(null);
   const {
     register,
+    setValue,
+    watch,
     control,
     handleSubmit,
     formState: { errors },
@@ -38,6 +42,17 @@ function Editor({ user }: { user?: UserDetails }) {
     defaultValues: defaults(user),
     resolver: zodResolver(schema),
   });
+  const actor = useSession("admin").data?.user.id ?? "";
+  const cities = useParentOptions("admin", actor, "locations/city");
+  const provinces = useParentOptions("admin", actor, "locations/province");
+  const cityId = watch("cityId");
+  const city = cities.data?.find((x) => x.id === cityId);
+  const options = (cities.data ?? []).map((x) => ({
+    value: x.id,
+    label: [x.name, provinces.data?.find((p) => p.id === x.parentId)?.name]
+      .filter(Boolean)
+      .join(" · "),
+  }));
   const back = "/admin/users" + (user ? "/" + user.id : "");
   function field(
     name: Exclude<keyof Fields, "tags" | "avatarId">,
@@ -99,8 +114,67 @@ function Editor({ user }: { user?: UserDetails }) {
             <div className="grid sm:grid-cols-2 gap-6 mb-5">
               {field("country", "کشور", true)}
               {field("address", "نشانی", true)}
-              {field("city", "شهر")}
+              <div>
+                <label
+                  htmlFor="resource-city"
+                  className="block font-semibold mb-2"
+                >
+                  شهر
+                </label>
+                <Controller
+                  control={control}
+                  name="cityId"
+                  render={({ field: f }) => (
+                    <Select<{ label: string; value: string }, false>
+                      inputId="resource-city"
+                      isRtl
+                      isClearable
+                      isLoading={cities.isPending}
+                      options={options}
+                      value={options.find((o) => o.value === f.value) ?? null}
+                      placeholder={user?.city || "انتخاب شهر"}
+                      onChange={(o) => {
+                        f.onChange(o?.value ?? null);
+                        setValue(
+                          "city",
+                          cities.data?.find((x) => x.id === o?.value)?.name ??
+                            "",
+                        );
+                      }}
+                    />
+                  )}
+                />
+                {cities.isError && (
+                  <small role="alert">دریافت شهرها ممکن نشد</small>
+                )}
+              </div>
               {field("postalCode", "کد پستی")}
+              <label>
+                عرض جغرافیایی
+                <Input
+                  readOnly
+                  dir="ltr"
+                  value={city?.latitude ?? ""}
+                  placeholder="ثبت نشده"
+                />
+              </label>
+              <label>
+                طول جغرافیایی
+                <Input
+                  readOnly
+                  dir="ltr"
+                  value={city?.longitude ?? ""}
+                  placeholder="ثبت نشده"
+                />
+              </label>
+              {city && (
+                <Link
+                  className="text-primary"
+                  href={"/admin/resources/locations/city/" + city.id}
+                >
+                  مشاهده منبع شهر
+                </Link>
+              )}
             </div>
           </Card>
         </div>

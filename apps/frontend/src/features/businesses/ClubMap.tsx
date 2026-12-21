@@ -18,9 +18,9 @@ export default function ClubMap({
   const data = JSON.stringify(
     clubs
       ?.filter((c) => c.profile.lat !== null && c.profile.lng !== null)
-      .map(({ id, profile: p }) => ({
+      .map(({ id, coaches, profile: p }) => ({
         type: "Feature",
-        properties: { name: p.name, id },
+        properties: { name: [p.name, ...(coaches ?? [])].join(" • "), id },
         geometry: { type: "Point", coordinates: [p.lng, p.lat] },
       })) ?? [],
   );
@@ -133,11 +133,39 @@ export default function ClubMap({
   return (
     <>
       {failed && <p role="alert">نمایش نقشه ممکن نیست.</p>}
+      {clubs && clubs.length > 1 && (
+        <p className="mb-3">
+          مربیان بر اساس محل فعالیت باشگاه نمایش داده می‌شوند.
+        </p>
+      )}
       <div
-        dir="ltr"
-        className="h-96 rounded-2xl overflow-hidden"
-        ref={container}
-      />
+        className={
+          clubs?.some((c) => c.coaches?.length)
+            ? "grid gap-4 lg:grid-cols-[1fr_260px]"
+            : ""
+        }
+      >
+        <div
+          dir="ltr"
+          className="h-96 rounded-2xl overflow-hidden"
+          ref={container}
+        />{" "}
+        {clubs?.some((c) => c.coaches?.length) && (
+          <aside className="max-h-96 overflow-auto space-y-3">
+            {clubs.map((c) => (
+              <a
+                key={c.id}
+                href={base + "/" + c.id}
+                className="block rounded-xl border p-3"
+              >
+                <strong>{c.profile.name}</strong>
+                <p>{c.profile.city}</p>
+                <small>{c.coaches?.join("، ")}</small>
+              </a>
+            ))}
+          </aside>
+        )}
+      </div>
     </>
   );
 }

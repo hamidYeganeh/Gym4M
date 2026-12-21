@@ -1,4 +1,11 @@
 "use client";
+import { Insights, localDay } from "@/features/portal/Insights";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import { useState } from "react";
 import { ApiError } from "@repo/api/http";
 import type {
@@ -72,15 +79,26 @@ export default function Workspace({
   kind: keyof Items;
 }) {
   const [selected, select] = useState<string>();
-  const { view, save } = useEngagement(portal, kind, selected);
+  const { view, save } = useEngagement(
+    portal,
+    kind,
+    portal === "admin" ? undefined : selected,
+  );
   const [editing, edit] = useState<Item | "new">();
-  const [filter, setFilter] = useState(""),
-    [search, find] = useState(""),
+  const [filter, setFilter] = useRouteValue<string>("filter", ""),
+    [search, find] = useRouteValue<string>("search", ""),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10);
   const data = view.data,
     crm = kind === "crm";
   const club = data?.clubs.find((c) => c.id === selected) ?? data?.clubs[0];
+  const fields: Record<string, (x: Item) => unknown> = {
+    name: (x) => ("stage" in x ? x.name : x.title),
+    status: (x) => ("stage" in x ? x.stage : x.state),
+    time: (x) => ("stage" in x ? x.due : x.starts),
+    count: (x) => ("stage" in x ? x.visits : x.views),
+  };
+  const { order, onSort } = useOrder<Item>(fields, setPage);
   if (view.isError)
     return (
       <Card role="alert">
@@ -98,18 +116,24 @@ export default function Workspace({
   const ads = items.filter((x): x is Ad => "state" in x);
   const views = ads.reduce((n, x) => x.views + n, 0),
     clicks = ads.reduce((n, x) => x.clicks + n, 0);
-  const filtered = items.filter((x) => {
-    const match =
-      "stage" in x
-        ? !filter || filter === x.stage || (filter === "due" && due(x))
-        : !filter || status(x, active) === filter;
-    return (
-      match &&
-      ("stage" in x ? x.name + " " + (x.phone ?? "") : x.title + " " + x.copy)
-        .toLowerCase()
-        .includes(search.trim().toLowerCase())
-    );
-  });
+  const filtered = order(
+    items.filter((x) => {
+      const match =
+        "stage" in x
+          ? !filter || filter === x.stage || (filter === "due" && due(x))
+          : !filter ||
+            status(
+              x,
+              data.clubs.find((c) => c.id === x.club)?.status === "active",
+            ) === filter;
+      return (
+        match &&
+        ("stage" in x ? x.name + " " + (x.phone ?? "") : x.title + " " + x.copy)
+          .toLowerCase()
+          .includes(search.trim().toLowerCase())
+      );
+    }),
+  );
   const current = Math.min(page, Math.ceil(filtered.length / size) || 1);
   function open(item?: Item | "new") {
     edit(item);
@@ -124,7 +148,13 @@ export default function Workspace({
       header: crm ? "مخاطب" : "آگهی",
       cell: ({ row: { original: x } }) => (
         <div className="min-w-36 max-w-64 whitespace-normal break-words">
-          <strong>{"stage" in x ? x.name : x.title}</strong>
+          <strong>
+            {"stage" in x
+              ? x.name
+              : x.title +
+                " · " +
+                (data.clubs.find((c) => c.id === x.club)?.name ?? "")}
+          </strong>
           <div className="text-xs mt-1">
             {"stage" in x ? x.phone || "عضو اپلیکیشن" : x.copy}
           </div>
@@ -135,7 +165,14 @@ export default function Workspace({
       header: "وضعیت",
       cell: ({ row: { original: x } }) => (
         <span className="inline-block rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-1 whitespace-nowrap">
-          {"stage" in x ? stages[x.stage] : states[status(x, active)]}
+          {"stage" in x
+            ? stages[x.stage]
+            : states[
+                status(
+                  x,
+                  data.clubs.find((c) => c.id === x.club)?.status === "active",
+                )
+              ]}
         </span>
       ),
     },
@@ -181,26 +218,28 @@ export default function Workspace({
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h3>{crm ? "ارتباط با مشتریان" : "تبلیغات در اپلیکیشن"}</h3>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            disabled={save.isPending}
-            className={inputClass + " max-w-56"}
-            aria-label="باشگاه"
-            value={club.id}
-            onChange={(e) => {
-              select(e.target.value);
-              open();
-              find("");
-              setFilter("");
-              setPage(1);
-            }}
-          >
-            {data.clubs.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.name}
-                {c.pending ? " (" + c.pending + " در انتظار)" : ""}
-              </option>
-            ))}
-          </select>
+          {portal !== "admin" && (
+            <KitSelect
+              disabled={save.isPending}
+              className={inputClass + " max-w-56"}
+              aria-label="باشگاه"
+              value={club.id}
+              onChange={(e) => {
+                select(e.target.value);
+                open();
+                find("");
+                setFilter("");
+                setPage(1);
+              }}
+            >
+              {data.clubs.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.name}
+                  {c.pending ? " (" + c.pending + " در انتظار)" : ""}
+                </option>
+              ))}
+            </KitSelect>
+          )}
           <Button
             variant="solid"
             icon={<TbPlus />}
@@ -226,11 +265,77 @@ export default function Workspace({
               ]
         }
       />
+      {crm ? (
+        <Insights
+          compare
+          title="روند پیگیری‌ها"
+          series={["پیگیری"]}
+          points={contacts.flatMap((x) =>
+            x.history.map((h) => ({ day: localDay(h.created), a: 1 })),
+          )}
+          groupTitle="مراحل ارتباط"
+          groups={Object.entries(stages).map(([k, label]) => [
+            label,
+            contacts.filter((x) => x.stage === k).length,
+          ])}
+        />
+      ) : (
+        <Insights
+          compare
+          title="عملکرد تبلیغات"
+          series={["نمایش", "کلیک"]}
+          points={ads.flatMap((x) =>
+            x.daily.map((d) => ({ day: d.day, a: d.views, b: d.clicks })),
+          )}
+          groupTitle="وضعیت آگهی‌ها"
+          groups={Object.entries(states)
+            .map(([k, label]): [string, number] => [
+              label,
+              ads.filter(
+                (x) =>
+                  status(
+                    x,
+                    data.clubs.find((c) => c.id === x.club)?.status ===
+                      "active",
+                  ) === k,
+              ).length,
+            ])
+            .filter((x) => x[1] > 0)}
+        />
+      )}
+      {!crm && ads.length > 0 && (
+        <Card>
+          <h5>آگهی‌های برتر از نظر کلیک</h5>
+          {ads
+            .slice()
+            .sort((a, b) => b.clicks - a.clicks || b.views - a.views)
+            .slice(0, 5)
+            .map((ad, i) => (
+              <button
+                type="button"
+                key={ad.id}
+                className="flex items-center gap-3 w-full text-start border-b last:border-0 py-3"
+                onClick={() => open(ad)}
+              >
+                <span className="bg-blue-100 text-blue-800 rounded-full grid place-items-center size-9">
+                  {(i + 1).toLocaleString("fa-IR")}
+                </span>
+                <b className="grow truncate">{ad.title}</b>
+                <span>{ad.clicks.toLocaleString("fa-IR")} کلیک</span>
+                <span className="bg-emerald-100 text-emerald-900 px-2 rounded-lg">
+                  {pct(ad.clicks, ad.views)}
+                </span>
+              </button>
+            ))}
+        </Card>
+      )}
       {!crm && (
         <p>
           نمایش و کلیک هر ورزشکار واردشده برای هر آگهی روزانه یک‌بار محاسبه
           می‌شود.{" "}
-          {!active && "تبلیغات پس از فعال شدن باشگاه نمایش داده می‌شوند."}
+          {portal !== "admin" &&
+            !active &&
+            "تبلیغات پس از فعال شدن باشگاه نمایش داده می‌شوند."}
         </p>
       )}
       {save.isSuccess && <p role="status">تغییرات ذخیره شد.</p>}
@@ -261,7 +366,22 @@ export default function Workspace({
             crm ? (
               <ContactForm key="new" {...props} />
             ) : (
-              <AdForm {...props} clubName={club.name} />
+              <>
+                {portal === "admin" && (
+                  <KitSelect
+                    aria-label="باشگاه آگهی"
+                    value={club.id}
+                    onChange={(e) => select(e.target.value)}
+                  >
+                    {data.clubs.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </KitSelect>
+                )}
+                <AdForm key={club.id} {...props} clubName={club.name} />
+              </>
             )
           ) : "stage" in editing ? (
             <>
@@ -289,39 +409,42 @@ export default function Workspace({
               ad={editing}
               admin={portal === "admin"}
               {...props}
+              club={editing.club}
             />
           )}
         </Card>
       )}
       <Card>
         <div className="flex flex-wrap items-center gap-3 mb-5">
-          <input
-            className={inputClass + " max-w-xs"}
-            placeholder={crm ? "جستجوی نام یا موبایل" : "جستجوی آگهی"}
-            value={search}
-            onChange={(e) => {
-              find(e.target.value);
-              setPage(1);
-            }}
-          />
-          <select
-            aria-label="فیلتر وضعیت"
-            value={filter}
-            className={inputClass + " max-w-52"}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">همه وضعیت‌ها</option>
-            {Object.entries(
-              crm ? { ...stages, due: "موعد پیگیری" } : states,
-            ).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+          <ListTools>
+            <input
+              className={inputClass}
+              placeholder={crm ? "جستجوی نام یا موبایل" : "جستجوی آگهی"}
+              value={search}
+              onChange={(e) => {
+                find(e.target.value);
+                setPage(1);
+              }}
+            />
+            <KitSelect
+              aria-label="فیلتر وضعیت"
+              value={filter}
+              className={inputClass + " max-w-52"}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">همه وضعیت‌ها</option>
+              {Object.entries(
+                crm ? { ...stages, due: "موعد پیگیری" } : states,
+              ).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </KitSelect>
+          </ListTools>
         </div>
         {filtered.length ? (
           <>
@@ -332,11 +455,23 @@ export default function Workspace({
                   className="border-t border-gray-500/20 pt-4 grid gap-2 break-words"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong>{"stage" in x ? x.name : x.title}</strong>
+                    <strong>
+                      {"stage" in x
+                        ? x.name
+                        : x.title +
+                          " · " +
+                          (data.clubs.find((c) => c.id === x.club)?.name ?? "")}
+                    </strong>
                     <small className="rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-1 shrink-0">
                       {"stage" in x
                         ? stages[x.stage]
-                        : states[status(x, active)]}
+                        : states[
+                            status(
+                              x,
+                              data.clubs.find((c) => c.id === x.club)
+                                ?.status === "active",
+                            )
+                          ]}
                     </small>
                   </div>
                   {"stage" in x ? (
@@ -390,7 +525,11 @@ export default function Workspace({
             </div>
             <div className="hidden md:block overflow-x-auto">
               <DataTable
-                columns={columns}
+                columns={columns.map((c, i) => {
+                  const key = Object.keys(fields)[i];
+                  return key ? { ...c, id: key, accessorFn: fields[key] } : c;
+                })}
+                onSort={onSort}
                 data={filtered.slice((current - 1) * size, current * size)}
                 pagingData={{
                   total: filtered.length,

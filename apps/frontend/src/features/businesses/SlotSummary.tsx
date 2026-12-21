@@ -1,10 +1,16 @@
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import type { Detail } from "@repo/api/businesses/businesses.dto";
 import { downloadRows } from "./download";
 import { date } from "./labels";
 import Button from "@repo/ui/kit/Button";
 
 function exportSlots(slots: Detail["slots"]) {
-  downloadRows(
+  return downloadRows(
     [
       ["شروع", "پایان", "ظرفیت", "رزرو فعال", "ظرفیت آزاد", "درصد اشغال"],
       ...slots.map((s) => [
@@ -21,6 +27,12 @@ function exportSlots(slots: Detail["slots"]) {
 }
 
 export default function SlotSummary({ slots }: { slots: Detail["slots"] }) {
+  const [scope, setScope] = useRouteValue<string>("capacity", "");
+  const visible = slots.filter(
+    (s) =>
+      !scope ||
+      (scope === "full" ? s.booked >= s.capacity : s.booked < s.capacity),
+  );
   const capacity = slots.reduce((sum, s) => sum + s.capacity, 0);
   const booked = slots.reduce((sum, s) => sum + s.booked, 0);
   const occupancy = capacity
@@ -43,9 +55,17 @@ export default function SlotSummary({ slots }: { slots: Detail["slots"] }) {
         </p>
         <p className="text-xs">رزروهای در مهلت پرداخت هم محاسبه می‌شوند.</p>
       </div>
-      <Button disabled={!slots.length} onClick={() => exportSlots(slots)}>
-        خروجی ظرفیت
-      </Button>
+      <ListTools
+        exportOnly
+        disabled={!visible.length}
+        download={() => exportSlots(visible)}
+      >
+        <KitSelect value={scope} onChange={(e) => setScope(e.target.value)}>
+          <option value="">کل بازه تقویم</option>
+          <option value="full">تکمیل ظرفیت</option>
+          <option value="free">دارای ظرفیت</option>
+        </KitSelect>
+      </ListTools>
     </section>
   );
 }

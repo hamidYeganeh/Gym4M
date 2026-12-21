@@ -75,8 +75,8 @@ export const entry = z
     sortOrder: z.int().min(0),
     aliases: z.array(z.string().max(100)).max(50),
     code: z.string().max(80).nullable(),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
+    latitude: z.number().min(-90).max(90).nullable(),
+    longitude: z.number().min(-180).max(180).nullable(),
     isServiceAvailable: z.boolean(),
     version: z.int().positive(),
     isActive: z.boolean(),
@@ -91,5 +91,7 @@ export const filters = z.object({
   isActive: z.enum(['true', 'false']).optional(),
   trash: z.enum(['true', 'false']).optional(),
   sortOrder: z.enum(['asc', 'desc']).default('asc'),
-  sortBy: z.enum(['name', 'createdAt', 'sortOrder']).default('name'),
+  sortBy: z
+    .enum(['name', 'createdAt', 'sortOrder', 'isActive'])
+    .default('name'),
 });

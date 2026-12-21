@@ -1,7 +1,14 @@
 "use client";
+import Geography from "./Geography";
+import KitSelect from "@/components/shared/KitSelect";
 import DailyCapacity from "@/features/businesses/DailyCapacity";
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
 import { TbCoin, TbTicket, TbBuildingStore, TbBarbell } from "react-icons/tb";
@@ -23,10 +30,10 @@ const Chart = dynamic(() => import("../components/shared/Chart"), {
 });
 const selectStyle = "min-w-0 rounded-xl p-3 bg-gray-100 dark:bg-gray-800";
 const colors = [
-  "bg-sky-200",
-  "bg-emerald-200",
-  "bg-purple-200",
-  "bg-orange-200",
+  "bg-info-subtle",
+  "bg-success-subtle",
+  "bg-primary-subtle",
+  "bg-warning-subtle",
 ];
 const labels = ["ارزش رزرو (میلیون تومان)", "تعداد رزرو", "باشگاه دارای رزرو"];
 function Trend({
@@ -60,7 +67,7 @@ function Trend({
             >
               <span
                 className={
-                  "float-left grid place-items-center size-10 rounded-full text-gray-900 " +
+                  "float-left grid place-items-center size-10 rounded-full text-gray-900 dark:text-gray-100 " +
                   colors[i]
                 }
               >
@@ -74,8 +81,8 @@ function Trend({
                 dir="ltr"
                 className={
                   delta !== null && delta < 0
-                    ? "text-red-500"
-                    : "text-emerald-600 dark:text-emerald-400"
+                    ? "text-error"
+                    : "text-success dark:text-success"
                 }
               >
                 {delta === null
@@ -93,7 +100,7 @@ function Trend({
           height={320}
           series={[{ name: labels[metric], data: values }]}
           customOptions={{
-            colors: ["#438cff"],
+            colors: [typeof document==="undefined"?"var(--primary)":getComputedStyle(document.documentElement).getPropertyValue("--primary").trim()],
             stroke: { curve: "smooth", width: 3 },
             xaxis: {
               categories: dates.map(dateLabel),
@@ -108,90 +115,6 @@ function Trend({
             },
           }}
         />
-      </div>
-    </Card>
-  );
-}
-function Geography({
-  rows,
-  province,
-  choose,
-  chooseCity,
-}: {
-  rows: Booking[];
-  province: string;
-  choose: (s: string) => void;
-  chooseCity: (s: string) => void;
-}) {
-  const [cities, setCities] = useState(false);
-  const counts = new Map(rank(rows, "province"));
-  const max = Math.max(1, ...counts.values());
-  const area = rows.filter((row) => !province || row.province === province);
-  const byCity = cities || !!province;
-  return (
-    <Card>
-      <div className="flex justify-between items-center mb-4">
-        <h5>پراکندگی رزروها در ایران</h5>
-        <select
-          className={selectStyle}
-          aria-label="رتبه‌بندی"
-          value={byCity ? "city" : "province"}
-          onChange={(e) => {
-            setCities(e.target.value === "city");
-            if (province) choose("");
-          }}
-        >
-          <option value="province">استان‌ها</option>
-          <option value="city">شهرها</option>
-        </select>
-      </div>
-      <div className="grid sm:grid-cols-2 items-center gap-5">
-        <svg
-          viewBox="0 0 505 460"
-          aria-label="نقشه استان‌های ایران"
-          className="w-full max-h-80"
-        >
-          {regions.map(({ name, path }) => (
-            <path
-              key={name}
-              d={path}
-              strokeWidth="1.4"
-              className="cursor-pointer stroke-white dark:stroke-gray-900 hover:fill-primary hover:fill-opacity-100"
-              fill={province === name ? "#2563eb" : "#438cff"}
-              fillOpacity={
-                province === name
-                  ? 1
-                  : 0.14 + 0.86 * Math.sqrt((counts.get(name) ?? 0) / max)
-              }
-              onClick={() => choose(name === province ? "" : name)}
-            >
-              <title>
-                {name} • {fa(counts.get(name) ?? 0)} رزرو
-              </title>
-            </path>
-          ))}
-        </svg>
-        <div className="max-h-80 overflow-auto px-2">
-          {rank(area, byCity ? "city" : "province").map(([name, count]) => {
-            const share = (100 * count) / area.length;
-            return (
-              <button
-                className="block w-full text-start py-3 cursor-pointer hover:text-blue-500"
-                key={name}
-                onClick={() => (byCity ? chooseCity(name) : choose(name))}
-              >
-                {name}
-                <strong className="float-left">{fa(share)}٪</strong>
-                <span className="block mt-2 rounded-full bg-gray-100 dark:bg-gray-700">
-                  <span
-                    className="block rounded-full bg-blue-500 h-2"
-                    style={{ width: share + "%" }}
-                  />
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </div>
     </Card>
   );
@@ -220,13 +143,13 @@ function Leaders({
           <button
             key={name}
             onClick={() => choose(name)}
-            className="flex items-center gap-3 w-full text-start py-3 cursor-pointer hover:text-blue-500"
+            className="flex items-center gap-3 w-full text-start py-3 cursor-pointer hover:text-primary"
           >
-            <span className={"rounded-xl p-2 text-gray-900 " + colors[i % 4]}>
+            <span className={"rounded-xl p-2 text-gray-900 dark:text-gray-100 " + colors[i % 4]}>
               <TbBarbell size={21} />
             </span>
             <strong>{name}</strong>
-            <span className="ms-auto text-xs whitespace-nowrap bg-emerald-100 text-emerald-800 rounded-lg p-1.5">
+            <span className="ms-auto text-xs whitespace-nowrap bg-success-subtle text-success rounded-lg p-1.5">
               {fa(n)} رزرو
             </span>
           </button>
@@ -246,13 +169,23 @@ function Sales({ rows, target }: { rows: Booking[]; target: number }) {
           <div>
             <h3>{fa(total)}</h3>از {fa(target)} رزرو
           </div>
-          <div
-            className="rounded-full size-20 grid place-items-center shrink-0"
-            style={{
-              background:
-                "conic-gradient(#438cff " + percent + "%, #94a3b82b 0)",
-            }}
-          >
+          <div className="relative size-20 grid place-items-center shrink-0">
+            <svg
+              viewBox="0 0 40 40"
+              className="absolute inset-0 -rotate-90"
+              fill="none"
+              strokeWidth="3"
+            >
+              <circle cx="20" cy="20" r="18" stroke="var(--gray-500)" />
+              <circle
+                cx="20"
+                cy="20"
+                r="18"
+                stroke="var(--primary)"
+                pathLength="100"
+                strokeDasharray={percent + " 100"}
+              />
+            </svg>
             <strong className="size-[68px] bg-white dark:bg-gray-900 grid place-items-center rounded-full">
               {fa(percent)}٪
             </strong>
@@ -267,10 +200,10 @@ export default function Overview() {
   const { list } = useClubs("admin");
   const bookings = mapBookings(report.data ?? []);
 
-  const [days, setDays] = useState(30);
-  const [province, setProvince] = useState("");
-  const [city, setCity] = useState("");
-  const [club, setClub] = useState("");
+  const [days, setDays] = useRouteValue<number>("days", 30);
+  const [province, setProvince] = useRouteValue<string>("province", "");
+  const [city, setCity] = useRouteValue<string>("city", "");
+  const [club, setClub] = useRouteValue<string>("club", "");
   function chooseCity(value: string) {
     setCity(value);
     setClub("");
@@ -301,58 +234,60 @@ export default function Overview() {
       {list.data && <Stats clubs={list.data} />}
       <div className="flex flex-wrap items-center gap-3">
         <span className="me-auto text-sm">گزارش رزروها • به وقت تهران</span>
-        <select
-          className={selectStyle}
-          aria-label="بازه زمانی"
-          value={days}
-          onChange={(e) => {
-            setDays(+e.target.value);
-            chooseProvince("");
-          }}
-        >
-          {[7, 14, 30].map((n) => (
-            <option key={n} value={n}>
-              {fa(n)} روز
-            </option>
-          ))}
-        </select>
-        {(
-          [
-            [
-              "همه استان‌ها",
-              province,
-              chooseProvince,
-              regions.map((r) => r.name),
-            ],
-            [
-              "همه شهرها",
-              city,
-              chooseCity,
-              rank(local, "city").map(([s]) => s),
-            ],
-            [
-              "همه باشگاه‌ها",
-              club,
-              setClub,
-              rank(nearby, "club").map(([s]) => s),
-            ],
-          ] as const
-        ).map(([label, value, change, options]) => (
-          <select
-            key={label}
+        <ListTools>
+          <KitSelect
             className={selectStyle}
-            aria-label={label}
-            value={value}
-            onChange={(e) => change(e.target.value)}
+            aria-label="بازه زمانی"
+            value={days}
+            onChange={(e) => {
+              setDays(+e.target.value);
+              chooseProvince("");
+            }}
           >
-            <option value="">{label}</option>
-            {options
-              .sort((a, b) => a.localeCompare(b, "fa"))
-              .map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-          </select>
-        ))}
+            {[7, 14, 30].map((n) => (
+              <option key={n} value={n}>
+                {fa(n)} روز
+              </option>
+            ))}
+          </KitSelect>
+          {(
+            [
+              [
+                "همه استان‌ها",
+                province,
+                chooseProvince,
+                regions.map((r) => r.name),
+              ],
+              [
+                "همه شهرها",
+                city,
+                chooseCity,
+                rank(local, "city").map(([s]) => s),
+              ],
+              [
+                "همه باشگاه‌ها",
+                club,
+                setClub,
+                rank(nearby, "club").map(([s]) => s),
+              ],
+            ] as const
+          ).map(([label, value, change, options]) => (
+            <KitSelect
+              key={label}
+              className={selectStyle}
+              aria-label={label}
+              value={value}
+              onChange={(e) => change(e.target.value)}
+            >
+              <option value="">{label}</option>
+              {options
+                .sort((a, b) => a.localeCompare(b, "fa"))
+                .map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+            </KitSelect>
+          ))}
+        </ListTools>
       </div>
       <div className="grid xl:grid-cols-[2fr_1fr] gap-5 items-start">
         <div className="space-y-5 min-w-0">
@@ -362,7 +297,7 @@ export default function Overview() {
             days={days}
           />
           <Geography
-            rows={period}
+            days={days}
             province={province}
             choose={chooseProvince}
             chooseCity={chooseCity}

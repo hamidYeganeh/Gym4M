@@ -49,6 +49,9 @@ export class ResourcesRoutes {
   @Get(':domain/:feature/export') export(@Req() r: SignedRequest) {
     return this.sheets.export(this.scope(r));
   }
+  @Post(':domain/:feature/seed') seed(@Req() r: SignedRequest) {
+    return this.service.seed(this.scope(r));
+  }
   @Post(':domain/:feature/import')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 1048576 } }))
   importSheet(@Req() r: SignedRequest, @UploadedFile() f: { buffer: Buffer }) {

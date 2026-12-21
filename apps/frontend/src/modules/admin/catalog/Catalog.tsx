@@ -1,4 +1,10 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  usePagedList,
+} from "@/features/portal/ListTools";
 import { useState } from "react";
 import { useCatalog } from "@repo/api/catalog/catalog.hooks";
 import type { Entry } from "@repo/api/catalog/catalog.dto";
@@ -8,9 +14,9 @@ const normalize = (s: string) =>
   s.trim().replaceAll("ي", "ی").replaceAll("ك", "ک").toLowerCase();
 export default function Catalog() {
   const { data: items = [], isLoading, isError, refetch } = useCatalog();
-  const [kind, setKind] = useState("province");
-  const [q, search] = useState("");
-  const [status, filter] = useState("");
+  const [kind, setKind] = useRouteValue<string>("kind", "province");
+  const [q, search] = useRouteValue<string>("q", "");
+  const [status, filter] = useRouteValue<string>("status", "");
   const [row, edit] = useState<Entry>();
   const [revision, reset] = useState(0);
   function close() {
@@ -28,11 +34,12 @@ export default function Catalog() {
           : String(x.active) === status)) &&
       normalize([x.title, ...x.aliases].join(" ")).includes(normalize(q)),
   );
+  const page = usePagedList(list, (x) => x.title, "catalog");
   return (
     <main dir="rtl" className="space-y-5">
       <h2>مدیریت اطلاعات پایه</h2>
-      <div className="grid gap-3 md:grid-cols-3">
-        <select
+      <ListTools>
+        <KitSelect
           aria-label="دسته"
           className={control}
           value={kind}
@@ -48,14 +55,14 @@ export default function Catalog() {
               {t}
             </option>
           ))}
-        </select>
+        </KitSelect>
         <input
           className={control}
           placeholder="جست‌وجوی عنوان یا مترادف"
           value={q}
           onChange={(e) => search(e.target.value)}
         />
-        <select
+        <KitSelect
           className={control}
           aria-label="وضعیت"
           value={status}
@@ -67,8 +74,9 @@ export default function Catalog() {
           {kind === "equipment" && (
             <option value="ready">آماده بهره‌برداری</option>
           )}
-        </select>
-      </div>
+        </KitSelect>
+      </ListTools>
+      {page.controls}
       {isError ? (
         <button onClick={() => refetch()}>
           دریافت ناموفق بود، تلاش دوباره
@@ -87,7 +95,7 @@ export default function Catalog() {
               </button>
             </div>
             {!list.length && <p>گزینه‌ای پیدا نشد.</p>}
-            {list.map((x) => (
+            {page.data.map((x) => (
               <button
                 key={x.id}
                 onClick={() => edit(x)}

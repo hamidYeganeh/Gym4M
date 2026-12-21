@@ -38,6 +38,7 @@ export type Club = {
   status: Status;
   profile: Omit<Profile, "documents">;
   ownerName: string;
+  coaches?: string[];
   slots: number;
   bookings: number;
   today?: { capacity: number; used: number; admitted: number };

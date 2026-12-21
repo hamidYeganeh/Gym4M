@@ -1,5 +1,11 @@
 "use client";
-import { useRef, useState } from "react";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
+import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGrid from "@fullcalendar/daygrid";
 import timeGrid from "@fullcalendar/timegrid";
@@ -64,8 +70,22 @@ export default function Calendar({
   const [message, notify] = useState("");
   const [range, title] = useState("");
   const [period, setPeriod] = useState({ start: 0, end: 0 });
-  const [view, switchView] = useState("persian");
+  const [requested, switchView] = useRouteValue<string>("view", "persian");
+  const view = ["timeGridDay", "timeGridWeek"].includes(requested)
+    ? requested
+    : "persian";
+  const [scope, setScope] = useRouteValue<string>("availability", "");
+  const visible =
+    club?.slots.filter(
+      (s) =>
+        !scope ||
+        (scope === "full" ? s.booked >= s.capacity : s.booked < s.capacity),
+    ) ?? [];
   const calendar = useRef<FullCalendar>(null);
+  useEffect(() => {
+    const api = calendar.current?.getApi();
+    if (api && api.view.type !== view) api.changeView(view);
+  }, [view, club?.id]);
   if (!club)
     return (
       <p>{detail.isError ? "تقویم در دسترس نیست." : "در حال دریافت تقویم…"}</p>
@@ -211,6 +231,26 @@ export default function Calendar({
       )}
       <div className="flex items-center gap-3 flex-wrap">
         <h5 className="me-auto">{range}</h5>
+        <ListTools>
+          <KitSelect
+            className="rounded-xl bg-gray-100 dark:bg-gray-800"
+            value={scope}
+            onChange={(e) => setScope(e.target.value)}
+          >
+            <option value="">تمام سانس‌ها</option>
+            <option value="full">تکمیل ظرفیت</option>
+            <option value="free">ظرفیت آزاد</option>
+          </KitSelect>
+          <KitSelect
+            value={view}
+            className="rounded-xl bg-gray-100 dark:bg-gray-800"
+            onChange={(e) => switchView(e.target.value)}
+          >
+            <option value="persian">ماه شمسی</option>
+            <option value="timeGridWeek">هفته</option>
+            <option value="timeGridDay">روز</option>
+          </KitSelect>
+        </ListTools>
         <div className="inline-flex border rounded-xl overflow-hidden">
           {["persian", "timeGridWeek", "timeGridDay"].map((v, i) => (
             <button
@@ -219,7 +259,6 @@ export default function Calendar({
               aria-pressed={view === v}
               onClick={() => {
                 switchView(v);
-                calendar.current?.getApi().changeView(v);
               }}
             >
               {["ماه", "هفته", "روز"][i]}
@@ -244,8 +283,39 @@ export default function Calendar({
           </button>
         </div>
       </div>
+      <div className="flex gap-2 overflow-auto pb-2">
+        {visible
+          .filter(
+            (s) =>
+              !s.cancelled &&
+              Date.parse(local(s.starts) + "Z") >= period.start &&
+              Date.parse(local(s.starts) + "Z") < period.end,
+          )
+          .reverse()
+          .slice(0, 5)
+          .map((s) => (
+            <button
+              type="button"
+              className="shrink-0 rounded-xl border p-3 text-start hover:border-violet-400"
+              key={s.id}
+              onClick={() => select(s.id)}
+            >
+              {date(s.starts)}
+              <div className="mt-1 text-xs">
+                {s.booked.toLocaleString("fa-IR")} از{" "}
+                {s.capacity.toLocaleString("fa-IR")} نفر
+              </div>
+              <div className="mt-2 h-1 rounded-full bg-gray-400/20">
+                <div
+                  className="h-full rounded-full bg-violet-400"
+                  style={{ width: (100 * s.booked) / s.capacity + "%" }}
+                />
+              </div>
+            </button>
+          ))}
+      </div>
       <SlotSummary
-        slots={club.slots.filter((s) => {
+        slots={visible.filter((s) => {
           const t = Date.parse(local(s.starts) + "Z");
           return !s.cancelled && t >= period.start && t < period.end;
         })}
@@ -259,7 +329,7 @@ export default function Calendar({
             direction="rtl"
             timeZone="UTC"
             initialDate={day}
-            initialView="persian"
+            initialView={view}
             views={views}
             now={() => local(new Date().toISOString())}
             headerToolbar={false}
@@ -313,7 +383,7 @@ export default function Calendar({
               })
             }
             events={[
-              ...club.slots.filter((s) => !s.cancelled).map((s) => event(s, s)),
+              ...visible.filter((s) => !s.cancelled).map((s) => event(s, s)),
               ...preview.map((s) => event(s)),
             ]}
             eventContent={({ event, timeText }) => (

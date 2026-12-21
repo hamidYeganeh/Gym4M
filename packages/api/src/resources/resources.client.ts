@@ -1,22 +1,21 @@
 import { request } from "../http";
 import { resourceUrl } from "./resources.endpoints";
-import type { Mutation, Portal, Filters, Page } from "./resources.dto";
+import type {
+  ResourceDetails,
+  Mutation,
+  Portal,
+  Filters,
+  Page,
+} from "./resources.dto";
 export const resourcesClient = {
+  detail: (p: Portal, k: string, id: string) =>
+    request<ResourceDetails>(resourceUrl(p, k) + "/" + id),
   history: (p: Portal, k: string, id: string) =>
     request<
       { action: string; created_at: string; record: { name?: string } }[]
     >(resourceUrl(p, k) + "/" + id + "/history"),
-  async importSheet(p: Portal, k: string, file: File) {
-    const body = new FormData();
-    body.append("file", file);
-    const result = await fetch(resourceUrl(p, k) + "/import", {
-      method: "POST",
-      headers: { "X-Gym4Me-Auth": "1" },
-      body,
-      redirect: "error",
-    });
-    if (!result.ok) throw Error("Import failed");
-  },
+  seed: (p: Portal, k: string) =>
+    request<{ count: number }>(resourceUrl(p, k) + "/seed", { method: "POST" }),
   list: (p: Portal, k: string, f: Filters, signal: AbortSignal) =>
     request<Page>(
       resourceUrl(p, k) +

@@ -7,6 +7,20 @@ export type Article = {
 export type Portal = "admin" | "business" | "account" | "coach" | "discovery";
 type Promotion = { code: string; percent: number; days: number };
 export type Action =
+  | {
+      action: "editOffer";
+      id: string;
+      code: string;
+      percent: number;
+      expires: string;
+      active: boolean;
+    }
+  | { action: "deleteOffer"; id: string }
+  | {
+      action: "reviewStatus";
+      id: string;
+      status: "approved" | "pending" | "rejected";
+    }
   | { action: "plan"; club: string; member: string; body: string }
   | { action: "review"; club: string; stars: number; body: string }
   | { action: "wallet" | "archive"; id: string }
@@ -42,6 +56,11 @@ export type Action =
   | { action: "credit"; phone: string; amount: number; receipt: string };
 export type Named = { id: string; name: string };
 export type Review = {
+  status?: "pending" | "approved" | "rejected";
+  author_name?: string;
+  reviewer?: string;
+  reviewed_at?: string;
+  created_at?: string;
   id: string;
   stars: number;
   body: string;
@@ -50,6 +69,13 @@ export type Review = {
   name?: string;
 };
 export type Dashboard = {
+  credits?: {
+    id: string;
+    amount: number;
+    receipt: string;
+    created_at: string;
+    name: string;
+  }[];
   allowed?: string[];
   staff?: (Named & { profile: string; scopes: string[] | null })[];
   clubs?: Named[];
@@ -81,6 +107,9 @@ export type Dashboard = {
     cutoff: number;
   }[];
   cases?: {
+    answered?: string;
+    responder?: string;
+    created_at?: string;
     id: string;
     name?: string;
     body: string;
@@ -91,6 +120,10 @@ export type Dashboard = {
   reviews?: Review[];
   banners?: { id: string; title: string; body: string }[];
   offers?: {
+    uses?: number;
+    total?: number;
+    active?: boolean;
+    club_name?: string;
     id: string;
     code: string;
     percent: number;

@@ -1,4 +1,5 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
 import { usePermissions } from "@repo/api/users/users.hooks";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,6 +18,12 @@ import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
 import type { UserSummary, UsersFilters } from "@repo/api/users/users.dto";
 import { UserIdentity, roleNames } from "./UserIdentity";
 import { useUsersList } from "./useUsersList";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
+import { usersClient } from "@repo/api/users/users.client";
 import { downloadUsers } from "./downloadUsers";
 const userColumns = (edit: boolean): ColumnDef<UserSummary>[] => [
   {
@@ -87,11 +94,11 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
   const can = usePermissions();
   const { query, filters, changeFilters, search, setSearch } =
     useUsersList(trash);
-  const [show, toggle] = useState(false);
+
   const [selected, setSelected] = useState<string[]>([]);
   const rows = query.data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
-  const active = !!(filters.status || filters.role);
+
   function update(v: Partial<UsersFilters>) {
     setSelected([]);
     changeFilters(trash ? { ...v, status: "trash" } : v);
@@ -109,13 +116,6 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
           <Link className="mx-2" href="/admin/users/roles">
             درخواست‌های نقش
           </Link>
-          <Button
-            icon={<TbCloudDownload />}
-            disabled={!rows.length}
-            onClick={() => downloadUsers(chosen.length ? chosen : rows)}
-          >
-            {chosen.length ? "دانلود انتخاب‌شده‌ها" : "دانلود صفحه"}
-          </Button>
           {can("users.create") && !trash && (
             <Link
               href="/admin/users/create"
@@ -126,7 +126,23 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
             </Link>
           )}
         </div>
-        <div className="flex gap-3">
+        <ListTools
+          disabled={query.isFetching || !rows.length}
+          download={async () => {
+            if (chosen.length) return downloadUsers(chosen);
+            const result: UserSummary[] = [];
+            for (let page = 1; ; page++) {
+              const batch = await usersClient.list({
+                ...filters,
+                page,
+                pageSize: 100,
+              });
+              result.push(...batch.items);
+              if (!batch.items.length || result.length >= batch.total) break;
+            }
+            return downloadUsers(result);
+          }}
+        >
           <div className="grow min-w-0">
             <Input
               prefix={<TbSearch />}
@@ -141,49 +157,38 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
               }}
             />
           </div>
-          <Button
-            icon={<TbFilter />}
-            aria-expanded={show}
-            onClick={() => toggle(!show)}
+          <KitSelect
+            className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+            aria-label="نقش"
+            value={filters.role}
+            onChange={(e) =>
+              update({ role: e.target.value as UsersFilters["role"] })
+            }
           >
-            فیلتر{active ? " •" : ""}
+            <option value="">همه نقش‌ها</option>
+            {Object.entries(roleNames).map(([id, title]) => (
+              <option key={id} value={id}>
+                {title}
+              </option>
+            ))}
+          </KitSelect>
+          <KitSelect
+            className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+            hidden={trash}
+            aria-label="وضعیت"
+            value={filters.status ?? ""}
+            onChange={(e) =>
+              update({ status: e.target.value as UsersFilters["status"] })
+            }
+          >
+            <option value="">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="blocked">مسدود</option>
+          </KitSelect>
+          <Button onClick={() => update({ status: "", role: "" })}>
+            پاک کردن فیلترها
           </Button>
-        </div>
-        {show && (
-          <div className="flex flex-wrap gap-3">
-            <select
-              className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
-              aria-label="نقش"
-              value={filters.role}
-              onChange={(e) =>
-                update({ role: e.target.value as UsersFilters["role"] })
-              }
-            >
-              <option value="">همه نقش‌ها</option>
-              {Object.entries(roleNames).map(([id, title]) => (
-                <option key={id} value={id}>
-                  {title}
-                </option>
-              ))}
-            </select>
-            <select
-              className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
-              hidden={trash}
-              aria-label="وضعیت"
-              value={filters.status ?? ""}
-              onChange={(e) =>
-                update({ status: e.target.value as UsersFilters["status"] })
-              }
-            >
-              <option value="">همه وضعیت‌ها</option>
-              <option value="active">فعال</option>
-              <option value="blocked">مسدود</option>
-            </select>
-            <Button onClick={() => update({ status: "", role: "" })}>
-              پاک کردن فیلترها
-            </Button>
-          </div>
-        )}
+        </ListTools>
         {query.isError ? (
           <p role="alert">
             دریافت کاربران انجام نشد.{" "}

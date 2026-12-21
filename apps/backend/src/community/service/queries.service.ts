@@ -49,7 +49,7 @@ export class CommunityQueries {
   }
   private cases(id: string, b: boolean) {
     return this.rows(
-      'SELECT id,kind,body,reply,closed FROM service_cases WHERE author=$1 AND business=$2 ORDER BY created_at DESC',
+      'SELECT id,created_at,kind,body,reply,closed FROM service_cases WHERE author=$1 AND business=$2 ORDER BY created_at DESC',
       id,
       b,
     );
@@ -132,7 +132,7 @@ export class CommunityQueries {
         id,
       ),
       reviews: await this.rows(
-        'SELECT id,body,stars,reply FROM club_reviews WHERE club=$1 AND NOT hidden ORDER BY created_at DESC',
+        'SELECT id,created_at,body,stars,reply FROM club_reviews WHERE club=$1 AND NOT hidden ORDER BY created_at DESC',
         id,
       ),
     };
@@ -157,22 +157,30 @@ export class CommunityQueries {
       cases: !can('tickets')
         ? []
         : await this.rows(
-            "SELECT s.*,concat_ws(' ',u.firstname,u.lastname) AS name FROM service_cases s JOIN auth_users u ON u.id=s.author ORDER BY closed,created_at DESC",
+            "SELECT s.*,a.answered,a.responder,concat_ws(' ',u.firstname,u.lastname) AS name FROM service_cases s JOIN auth_users u ON u.id=s.author LEFT JOIN LATERAL (SELECT h.created_at answered,concat_ws(' ',p.firstname,p.lastname) responder FROM activity h JOIN auth_users p ON p.id=h.actor WHERE h.action='services_answer' AND h.details->>'caseId'=s.id::text ORDER BY h.created_at DESC LIMIT 1) a ON true ORDER BY closed,created_at DESC",
           ),
       reviews: !can('reviews')
         ? []
         : await this.rows(
-            "SELECT r.*,c.profile->>'name' AS name FROM club_reviews r JOIN clubs c ON c.id=r.club ORDER BY created_at DESC",
+            "SELECT r.*,c.profile->>'name' AS name,concat_ws(' ',u.firstname,u.lastname) AS author_name,concat_ws(' ',m.firstname,m.lastname) AS reviewer FROM club_reviews r JOIN clubs c ON c.id=r.club JOIN auth_users u ON u.id=r.author LEFT JOIN auth_users m ON m.id=r.moderator ORDER BY (r.status='pending') DESC,r.created_at DESC",
           ),
       terms: !can('terms')
         ? []
         : await this.rows(
             "SELECT t.*,c.profile->>'name' AS name FROM club_terms t JOIN clubs c ON c.id=t.club",
           ),
+      credits: !can('credit')
+        ? []
+        : await this.rows(
+            "SELECT w.id,w.amount,w.receipt,w.created_at,concat_ws(' ',u.firstname,u.lastname) AS name FROM wallet_entries w JOIN auth_users u ON u.id=w.owner WHERE w.actor IS NOT NULL AND w.receipt IS NOT NULL ORDER BY w.created_at DESC",
+          ),
       offers: !can('discount')
         ? []
         : await this.rows(
-            'SELECT * FROM club_promotions WHERE active AND expires>now()',
+            `WITH valid AS (SELECT s.club,b.promotion FROM club_bookings b JOIN booking_status v ON b.id=v.id JOIN club_slots s ON s.id=b.slot WHERE NOT v.cancelled AND v.payment IN ('paid','settled','free','legacy')),
+usage_counts AS (SELECT promotion,count(*)::int uses FROM valid WHERE promotion IS NOT NULL GROUP BY promotion),
+club_counts AS (SELECT club,count(*)::int total FROM valid GROUP BY club)
+SELECT p.*,coalesce(u.uses,0) uses,CASE WHEN p.club IS NULL THEN (SELECT count(*)::int FROM valid) ELSE coalesce(t.total,0) END total,c.profile->>'name' club_name FROM club_promotions p LEFT JOIN usage_counts u ON p.id=u.promotion LEFT JOIN club_counts t ON p.club=t.club LEFT JOIN clubs c ON p.club=c.id WHERE p.deleted_at IS NULL ORDER BY p.expires DESC`,
           ),
       banners: await this.rows(
         'SELECT id,title,body FROM service_banners WHERE active ORDER BY created_at DESC',

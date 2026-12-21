@@ -49,7 +49,7 @@ export class ClubsService {
   async list(a: Actor) {
     return (
       await this.db.database().query(
-        `SELECT c.id,c.owner,c.status,c.version,
+        `SELECT c.id,c.owner,c.status,c.version, ARRAY(SELECT concat_ws(' ',t.firstname,t.lastname) FROM club_coaches cc JOIN auth_users t ON t.id=cc.coach WHERE cc.club=c.id AND NOT t.blocked) AS coaches,
  (SELECT json_build_object('capacity',coalesce(sum(s.capacity),0),'used',coalesce(sum(n.used),0),'admitted',coalesce(sum(n.admitted),0))
  FROM club_slots s CROSS JOIN LATERAL (
  SELECT count(*) AS used,count(b.admitted_at) AS admitted FROM club_bookings b WHERE b.slot=s.id AND NOT b.cancelled AND (b.hold_until IS NULL OR b.hold_until>now())

@@ -256,6 +256,16 @@ try {
       assert.ok(response.ok(), path);
       assert.ok(!page.url().includes('/auth/'), path);
 
+      if (path === 'admin/businesses/bookings') {
+        await page.getByRole('button',{name:'فیلترها'}).click();
+        await page.getByLabel('جستجوی ورزشکار').fill('مهسا');
+        await page.getByRole('button',{name:'نمایش نتایج'}).click();
+        assert.equal(new URL(page.url()).searchParams.get('athlete'),'مهسا');
+        await page.reload({waitUntil:'networkidle'});
+        await page.getByRole('button',{name:'خروجی اکسل'}).click();
+        assert.equal(await page.getByLabel('جستجوی ورزشکار').inputValue(),'مهسا');
+        await page.keyboard.press('Escape');
+      }
       if (path === 'business/crm') {
         await page.getByRole('button', { name: 'مخاطب جدید' }).click();
         await page.locator('input[name=name]').fill('مخاطب نمونه ' + width);
@@ -303,12 +313,14 @@ try {
       }
       if (path === 'admin/crm')
         await page.screenshot({ path: '../../.turbo/crm-' + width + '.png' });
+      if(path==='admin/businesses/slots'){
+        await page.getByRole('link',{name:/تقویم سانس‌های/}).click();
+        await page.waitForURL('**/admin/businesses/*/clubs/*/slots');
+      }
       if (path.endsWith('/slots'))
         await page.getByLabel('گزارش ظرفیت').waitFor();
       if (path === 'business/community') {
-        await page
-          .getByRole('button', { name: 'تخفیف‌ها', exact: true })
-          .click();
+        await page.goto(origin+'/business/community/discount');
         await page.getByLabel('کد انگلیسی').fill('TEST' + width);
         await page.getByLabel('درصد تخفیف').fill('10');
         await page.getByLabel('اعتبار (روز)').fill('5');
@@ -319,7 +331,7 @@ try {
           .waitFor();
       }
       if (path === 'admin/community') {
-        await page.getByRole('button', { name: 'محتوا', exact: true }).click();
+        await page.goto(origin+'/admin/community/content');await page.locator('summary').filter({hasText:'انتشار اطلاعیه جدید'}).click();
         await page
           .getByLabel('عنوان', { exact: true })
           .first()
@@ -342,7 +354,8 @@ try {
       }
       if (path.endsWith('/payments')) {
         const file = page.waitForEvent('download');
-        await page.getByText('خروجی اکسل').click();
+        await page.getByRole('button',{name:'خروجی اکسل'}).click();
+        await page.getByRole('button',{name:'دانلود فایل اکسل'}).click();
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.readFile(await (await file).path());
         assert.equal(workbook.worksheets[0].getCell('F2').value, 1900);

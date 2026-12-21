@@ -1,4 +1,16 @@
 "use client";
+import {
+  TbBuildingStore,
+  TbUsers,
+  TbMapPin,
+  TbMap,
+  TbBarbell,
+  TbTools,
+  TbClock,
+  TbPhoto,
+  TbFile,
+  TbChecklist,
+} from "react-icons/tb";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +50,30 @@ const steps = [
   "تصاویر",
   "مدارک",
   "بازبینی",
+];
+const hints = [
+  "نام، نوع و اطلاعات تماس",
+  "تعیین مسئول مجموعه",
+  "شهر و نشانی دقیق",
+  "انتخاب نقطه روی نقشه",
+  "فعالیت‌های باشگاه",
+  "فضا و تجهیزات ورزشی",
+  "برنامه هفتگی و تعطیلات",
+  "لوگو، کاور و گالری",
+  "بارگذاری مجوزها",
+  "تأیید اطلاعات ثبت‌شده",
+];
+const icons = [
+  TbBuildingStore,
+  TbUsers,
+  TbMapPin,
+  TbMap,
+  TbBarbell,
+  TbTools,
+  TbClock,
+  TbPhoto,
+  TbFile,
+  TbChecklist,
 ];
 function Editor({
   portal,
@@ -156,7 +192,7 @@ function Editor({
         )}
       >
         <h3>{club ? "ویرایش باشگاه" : "ایجاد باشگاه"}</h3>
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-5 items-start">
           <Card className="min-w-0">
             <div className="flex lg:flex-col gap-1 overflow-x-auto">
               {steps.map((s, i) => (
@@ -168,23 +204,56 @@ function Editor({
                   onClick={() => go(i)}
                   className="flex shrink-0 items-center gap-3 text-start rounded-xl p-3 aria-pressed:bg-primary/15 aria-pressed:heading-text cursor-pointer"
                 >
-                  <span className="rounded-full size-7 grid place-items-center border">
-                    {(i + 1).toLocaleString("fa-IR")}
+                  <span className="rounded-full size-9 grid place-items-center bg-gray-400/15 shrink-0">
+                    {(() => {
+                      const Icon = icons[i];
+                      return <Icon size={20} />;
+                    })()}
                   </span>
-                  {s}
+                  <span>
+                    <b>{s}</b>
+                    <small className="hidden lg:block mt-1">{hints[i]}</small>
+                  </span>
                 </button>
               ))}
             </div>
           </Card>
           <Card className="min-w-0">
             <div className="space-y-6">
-              <h5>{steps[step]}</h5>
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <h5>{steps[step]}</h5>
+                  <small>
+                    مرحله {(step + 1).toLocaleString("fa-IR")} از ۱۰
+                  </small>
+                </div>
+                <div className="h-1 bg-gray-400/10 rounded-full">
+                  <div
+                    className="h-full bg-blue-500 rounded-full"
+                    style={{ width: 10 * (step + 1) + "%" }}
+                  />
+                </div>
+              </div>
               {step === 0 && (
                 <>
-                  {input("name", "نام باشگاه *")}
-                  {input("type", "نوع مجموعه", "facilities/types")}
-                  {input("phone", "تلفن تماس")}
-                  {input("description", "معرفی باشگاه")}
+                  <div className="grid xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-6">
+                    <div className="space-y-5">
+                      {input("name", "نام باشگاه *")}
+                      {input("type", "نوع مجموعه", "facilities/types")}
+                      {input("phone", "تلفن تماس")}
+                      {input("description", "معرفی باشگاه")}
+                    </div>
+                    <div>
+                      <h6 className="mb-3">تصویر اصلی باشگاه</h6>
+                      <Images
+                        portal={portal}
+                        club={club}
+                        name="cover"
+                        label="تصویر کاور"
+                        busy={busy}
+                      />
+                    </div>
+                  </div>
                 </>
               )}
               {step === 1 &&

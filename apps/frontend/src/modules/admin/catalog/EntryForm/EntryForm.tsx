@@ -1,3 +1,5 @@
+import KitSelect from "@/components/shared/KitSelect";
+import { Controller as SelectController } from "react-hook-form";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Entry } from "@repo/api/catalog/catalog.dto";
@@ -58,7 +60,7 @@ export default function EntryForm({
           render={({ field }) => (
             <label>
               {categories[parent[kind]]}
-              <select
+              <KitSelect
                 className={control}
                 multiple={multiple.includes(kind)}
                 value={
@@ -80,7 +82,7 @@ export default function EntryForm({
                     {p.title} {items.find((i) => i.id === p.parents[0])?.title}
                   </option>
                 ))}
-              </select>
+              </KitSelect>
             </label>
           )}
         />
@@ -92,7 +94,7 @@ export default function EntryForm({
       {row && (
         <label>
           ادغام مترادف‌های گزینه بایگانی‌شده
-          <select
+          <KitSelect
             className={control}
             value=""
             onChange={(event) => {
@@ -126,7 +128,7 @@ export default function EntryForm({
                   {i.title}
                 </option>
               ))}
-          </select>
+          </KitSelect>
         </label>
       )}
       <div className="grid grid-cols-2 gap-3">
@@ -152,13 +154,24 @@ export default function EntryForm({
           <label key={key}>
             {title}{" "}
             {typeof type === "object" ? (
-              <select className={control} {...register(name)}>
-                {Object.entries(type).map(([v, t]) => (
-                  <option key={v} value={v}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              <SelectController
+                control={form.control}
+                name={name}
+                render={({ field }) => (
+                  <KitSelect
+                    className={control}
+                    value={String(field.value ?? "")}
+                    onBlur={field.onBlur}
+                    onChange={(e) => field.onChange(e.target.value)}
+                  >
+                    {Object.entries(type).map(([v, t]) => (
+                      <option key={v} value={v}>
+                        {t}
+                      </option>
+                    ))}
+                  </KitSelect>
+                )}
+              />
             ) : type === "boolean" ? (
               <input type="checkbox" {...register(name)} />
             ) : type === "number" ? (

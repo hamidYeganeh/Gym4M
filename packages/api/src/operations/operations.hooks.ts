@@ -15,3 +15,16 @@ export function useOperations(search: string, enablePanel = true) {
   const save = useMutation({ mutationFn: ops.save, onSuccess });
   return { overview, panel, change, save };
 }
+
+export function useGeography(days: number) {
+  return useQuery({
+    queryKey: ["geography", days],
+    queryFn: () => ops.geography(days),
+  });
+}
+export function useLogs(q: string, page: number) {
+  return useQuery({
+    queryKey: ["operations", "logs", q, page],
+    queryFn: () => ops.logs(q, page),
+  });
+}

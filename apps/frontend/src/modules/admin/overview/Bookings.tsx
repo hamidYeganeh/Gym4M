@@ -1,3 +1,9 @@
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import { useState } from "react";
 import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
 import Card from "@repo/ui/kit/Card";
@@ -38,37 +44,53 @@ const fields: ColumnDef<Booking>[] = [
     cell: ({ row }) => <strong>{fa(row.original.amount)}</strong>,
   },
 ];
-const columns = fields.map((c) => ({ ...c, enableSorting: false }));
+
 export default function Bookings({ rows }: { rows: Booking[] }) {
-  const [status, setStatus] = useState(-1);
+  const [status, setStatus] = useRouteValue<string>("bookingStatus", "-1");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(7);
-  const filtered = rows.filter((row) => status < 0 || row.status === status);
+  const { order, onSort } = useOrder<Booking>(
+    {
+      id: (r) => r.id,
+      status: (r) => r.status,
+      day: (r) => r.day,
+      customer: (r) => r.customer,
+      club: (r) => r.club,
+      amount: (r) => r.amount,
+    },
+    setPage,
+  );
+  const filtered = order(
+    rows.filter((row) => +status < 0 || row.status === +status),
+  );
   return (
     <Card>
       <div className="flex items-center justify-between mb-5">
         <h5>آخرین رزروها</h5>
-        <select
-          className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
-          aria-label="وضعیت رزرو"
-          value={status}
-          onChange={(e) => {
-            setStatus(+e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value={-1}>همه وضعیت‌ها</option>
-          {statuses.map((label, i) => (
-            <option value={i} key={label}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <ListTools>
+          <KitSelect
+            className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+            aria-label="وضعیت رزرو"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value={-1}>همه وضعیت‌ها</option>
+            {statuses.map((label, i) => (
+              <option value={i} key={label}>
+                {label}
+              </option>
+            ))}
+          </KitSelect>
+        </ListTools>
       </div>
       {filtered.length ? (
         <div className="overflow-x-auto whitespace-nowrap">
           <DataTable
-            columns={columns}
+            columns={fields}
+            onSort={onSort}
             data={filtered.slice((page - 1) * size, page * size)}
             pageSizes={[7, 15, 30]}
             pagingData={{

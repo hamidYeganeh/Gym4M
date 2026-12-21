@@ -36,13 +36,18 @@ export class CommunityActions {
     actor: string,
     action: string,
     fn: (c: PoolClient) => Promise<{ affected: number }>,
+    caseId?: string,
   ) {
     return this.db.transaction(async (c) => {
       try {
         const result = await fn(c);
         await c.query(
           'INSERT INTO activity(actor,action,details) VALUES($1,$2,$3)',
-          [actor, 'services_' + action, result],
+          [
+            actor,
+            'services_' + action,
+            caseId ? { ...result, caseId } : result,
+          ],
         );
         return result;
       } catch (e) {
@@ -63,9 +68,9 @@ export class CommunityActions {
       if (v.action === 'wallet') return payWallet(c, user, v.id);
       return change(
         c,
-        `INSERT INTO club_reviews(club,author,stars,body)
-SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM club_bookings b JOIN club_slots s ON s.id=b.slot WHERE b.user_id=$2 AND s.club=$1 AND b.admitted_at IS NOT NULL)
-ON CONFLICT(club,author) DO UPDATE SET stars=excluded.stars,body=excluded.body,reply=NULL WHERE NOT club_reviews.hidden`,
+        `INSERT INTO club_reviews(club,author,stars,body,hidden)
+SELECT $1,$2,$3,$4,true WHERE EXISTS(SELECT 1 FROM club_bookings b JOIN club_slots s ON s.id=b.slot WHERE b.user_id=$2 AND s.club=$1 AND b.admitted_at IS NOT NULL)
+ON CONFLICT(club,author) DO UPDATE SET stars=excluded.stars,body=excluded.body,reply=NULL,hidden=true,status='pending',moderator=NULL,reviewed_at=NULL,created_at=now()`,
         v.club,
         user,
         v.stars,
@@ -198,92 +203,122 @@ SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM current_bookings b JOIN club_slots
   }
   admin(user: string, input: unknown) {
     const v = parse(admin, input);
-    return this.run(user, v.action, async (c) => {
-      if (!(await permissions(c, user)).includes(required[v.action]))
-        throw new ForbiddenException();
-      switch (v.action) {
-        case 'grant':
-          return change(
-            c,
-            "INSERT INTO community_grants(staff,scopes) SELECT id,$2 FROM auth_users WHERE id=$1 AND 'admin'=ANY(roles) AND admin_profile IN ('admin','finance','support','content','moderator') AND NOT blocked ON CONFLICT(staff) DO UPDATE SET scopes=excluded.scopes",
-            v.id,
-            v.scopes,
-          );
-        case 'terms':
-          return change(
-            c,
-            'INSERT INTO club_terms(club,commission,cutoff,contract) VALUES($1,$2,$3,$4) ON CONFLICT(club) DO UPDATE SET commission=$2,cutoff=$3,contract=$4,updated_at=now()',
-            v.club,
-            v.commission,
-            v.cutoff,
-            v.body,
-          );
-        case 'campaign':
-          return change(
-            c,
-            'INSERT INTO club_promotions(code,percent,expires) VALUES($1,$2,now()+make_interval(days=>$3))',
-            v.code,
-            v.percent,
-            v.days,
-          );
-        case 'disable':
-          return change(
-            c,
-            'UPDATE club_promotions SET active=false WHERE id=$1',
-            v.id,
-          );
-        case 'answer': {
-          const r = await c.query(
-            'UPDATE service_cases SET reply=$2,closed=true WHERE id=$1 AND NOT closed RETURNING author,business',
-            [v.id, v.body],
-          );
-          if (!r.rowCount) throw new ConflictException();
-          return change(
-            c,
-            'INSERT INTO club_alerts(user_id,business,message) VALUES($1,$2,$3)',
-            r.rows[0].author,
-            r.rows[0].business,
-            'پاسخ پشتیبانی • ' + v.body,
-          );
-        }
-        case 'moderate':
-          return change(
-            c,
-            'UPDATE club_reviews SET hidden=$2 WHERE id=$1',
-            v.id,
-            v.hidden,
-          );
-        case 'publish':
-          if (v.id)
+    return this.run(
+      user,
+      v.action,
+      async (c) => {
+        if (!(await permissions(c, user)).includes(required[v.action]))
+          throw new ForbiddenException();
+        switch (v.action) {
+          case 'grant':
             return change(
               c,
-              'UPDATE service_banners SET title=$2,body=$3 WHERE id=$1 AND active',
+              "INSERT INTO community_grants(staff,scopes) SELECT id,$2 FROM auth_users WHERE id=$1 AND 'admin'=ANY(roles) AND admin_profile IN ('admin','finance','support','content','moderator') AND NOT blocked ON CONFLICT(staff) DO UPDATE SET scopes=excluded.scopes",
               v.id,
+              v.scopes,
+            );
+          case 'terms':
+            return change(
+              c,
+              'INSERT INTO club_terms(club,commission,cutoff,contract) VALUES($1,$2,$3,$4) ON CONFLICT(club) DO UPDATE SET commission=$2,cutoff=$3,contract=$4,updated_at=now()',
+              v.club,
+              v.commission,
+              v.cutoff,
+              v.body,
+            );
+          case 'editOffer':
+            return change(
+              c,
+              'UPDATE club_promotions SET code=$2,percent=$3,expires=$4,active=$5 WHERE id=$1 AND deleted_at IS NULL',
+              v.id,
+              v.code,
+              v.percent,
+              v.expires,
+              v.active,
+            );
+          case 'deleteOffer':
+            return change(
+              c,
+              'UPDATE club_promotions SET active=false,deleted_at=now() WHERE id=$1 AND deleted_at IS NULL',
+              v.id,
+            );
+          case 'reviewStatus':
+            return change(
+              c,
+              "UPDATE club_reviews SET status=$2,hidden=($2<>'approved'),moderator=$3,reviewed_at=now() WHERE id=$1",
+              v.id,
+              v.status,
+              user,
+            );
+          case 'campaign':
+            return change(
+              c,
+              'INSERT INTO club_promotions(code,percent,expires) VALUES($1,$2,now()+make_interval(days=>$3))',
+              v.code,
+              v.percent,
+              v.days,
+            );
+          case 'disable':
+            return change(
+              c,
+              'UPDATE club_promotions SET active=false WHERE id=$1',
+              v.id,
+            );
+          case 'answer': {
+            const r = await c.query(
+              'UPDATE service_cases SET reply=$2,closed=true WHERE id=$1 AND NOT closed RETURNING author,business',
+              [v.id, v.body],
+            );
+            if (!r.rowCount) throw new ConflictException();
+            return change(
+              c,
+              'INSERT INTO club_alerts(user_id,business,message) VALUES($1,$2,$3)',
+              r.rows[0].author,
+              r.rows[0].business,
+              'پاسخ پشتیبانی • ' + v.body,
+            );
+          }
+          case 'moderate':
+            return change(
+              c,
+              "UPDATE club_reviews SET hidden=$2,status=CASE WHEN $2 THEN 'rejected' ELSE 'approved' END,moderator=$3,reviewed_at=now() WHERE id=$1",
+              v.id,
+              v.hidden,
+              user,
+            );
+          case 'publish':
+            if (v.id)
+              return change(
+                c,
+                'UPDATE service_banners SET title=$2,body=$3 WHERE id=$1 AND active',
+                v.id,
+                v.title,
+                v.body,
+              );
+            return change(
+              c,
+              'INSERT INTO service_banners(title,body) VALUES($1,$2)',
               v.title,
               v.body,
             );
-          return change(
-            c,
-            'INSERT INTO service_banners(title,body) VALUES($1,$2)',
-            v.title,
-            v.body,
-          );
-        case 'archive':
-          return change(
-            c,
-            'UPDATE service_banners SET active=false WHERE id=$1',
-            v.id,
-          );
-        case 'credit':
-          return change(
-            c,
-            "INSERT INTO wallet_entries(owner,actor,amount,receipt) SELECT id,$1,$2,$3 FROM auth_users WHERE phone_number=$4 AND NOT blocked AND 'user'=ANY(roles) AND id<>$1",
-            user,
-            v.amount,
-            v.receipt,
-            v.phone,
-          );
-      }
-    });
+          case 'archive':
+            return change(
+              c,
+              'UPDATE service_banners SET active=false WHERE id=$1',
+              v.id,
+            );
+          case 'credit':
+            return change(
+              c,
+              "INSERT INTO wallet_entries(owner,actor,amount,receipt) SELECT id,$1,$2,$3 FROM auth_users WHERE phone_number=$4 AND NOT blocked AND 'user'=ANY(roles) AND id<>$1",
+              user,
+              v.amount,
+              v.receipt,
+              v.phone,
+            );
+        }
+      },
+      v.action === 'answer' ? v.id : undefined,
+    );
   }
 }

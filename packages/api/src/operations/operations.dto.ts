@@ -23,3 +23,16 @@ export type Panel = {
     details: Record<string, unknown>;
   }[];
 };
+
+export type LocationCount = {
+  province: string;
+  city: string | null;
+  clubs: number;
+  bookings: number;
+  coaches: number;
+};
+export type LogEntry = Panel["events"][number] & {
+  key: string;
+  person: string;
+  total: number;
+};

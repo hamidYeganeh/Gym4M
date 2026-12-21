@@ -7,6 +7,7 @@ import {
   useWrite,
 } from "@repo/api/resources/resources.hooks";
 import type { Portal, Resource } from "@repo/api/resources/resources.dto";
+import Upload from "@repo/ui/kit/Upload";
 import { useMedia } from "@repo/api/media/media.hooks";
 import Button from "@repo/ui/kit/Button";
 import { forResource } from "./ResourceForm.schema";
@@ -38,12 +39,19 @@ export function ResourceForm({
   const write = useWrite(portal, kind);
   const {
     control,
+    setValue,
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(forResource(kind)),
     defaultValues: {
+      ...(kind === "locations/city"
+        ? {
+            latitude: String(row?.latitude ?? ""),
+            longitude: String(row?.longitude ?? ""),
+          }
+        : {}),
       name: row?.name ?? "",
       description: row?.description ?? "",
       iconName: row?.iconName ?? "",
@@ -71,6 +79,31 @@ export function ResourceForm({
         <Input {...register("name")} />
         {errors.name?.message}
       </label>
+      {kind === "locations/city" && (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <label>
+              عرض جغرافیایی
+              <Input
+                type="number"
+                step="any"
+                dir="ltr"
+                {...register("latitude")}
+              />
+            </label>
+            <label>
+              طول جغرافیایی
+              <Input
+                type="number"
+                step="any"
+                dir="ltr"
+                {...register("longitude")}
+              />
+            </label>
+          </div>
+          {errors.latitude?.message}
+        </>
+      )}{" "}
       <label className="grid gap-2 font-semibold">
         شرح
         <Input {...register("description")} />
@@ -94,6 +127,35 @@ export function ResourceForm({
         return (
           <div className="grid gap-2" key={key}>
             <label htmlFor={key}>{label}</label>
+            {key === "imageId" && (
+              <>
+                <Upload
+                  key={media.upload.submittedAt}
+                  draggable
+                  disabled={media.upload.isPending}
+                  accept="image/png,image/jpeg,image/webp"
+                  showList={false}
+                  onChange={(files) => {
+                    if (files[0])
+                      media.upload.mutate([files[0]], {
+                        onSuccess: ([item]) => {
+                          if (item)
+                            setValue("imageId", item.id, { shouldDirty: true });
+                        },
+                      });
+                  }}
+                >
+                  <div className="p-4">
+                    {media.upload.isPending
+                      ? "در حال بارگذاری…"
+                      : "تصویر را بکشید یا برای بارگذاری کلیک کنید"}
+                  </div>
+                </Upload>
+                {media.upload.isError && (
+                  <small role="alert">بارگذاری ناموفق بود</small>
+                )}
+              </>
+            )}
             <Controller
               control={control}
               name={key}

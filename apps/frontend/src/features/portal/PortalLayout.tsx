@@ -1,16 +1,11 @@
 "use client";
+import "./panels.css";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import {
-  TbMenu2,
-  TbSun,
-  TbMoon,
-  TbLogout,
-  TbChevronLeft,
-} from "react-icons/tb";
+import { TbMenu2, TbSun, TbMoon, TbLogout } from "react-icons/tb";
 import ConfigProvider from "@repo/ui/kit/ConfigProvider";
 import Tooltip from "@repo/ui/kit/Tooltip";
 import Menu from "@repo/ui/kit/Menu";
@@ -35,17 +30,20 @@ function Sidebar({
   expand?: () => void;
 }) {
   const path = usePathname();
+  const router = useRouter();
   const root = "/" + portal;
   const can = usePermissions(portal);
-  const groups = sections(portal).map((g) => ({
-    ...g,
-    items: g.items.filter(
-      ([p]) =>
-        portal === "business" ||
-        !["/community", "/crm", "/ads"].includes(p) ||
-        can("community"),
-    ),
-  }));
+  const groups = sections(portal)
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        ([p]) =>
+          portal === "business" ||
+          (!p.startsWith("/community") && !["/crm", "/ads"].includes(p)) ||
+          can("community"),
+      ),
+    }))
+    .filter((g) => g.items.length);
   const active =
     groups
       .flatMap((group, index) =>
@@ -53,16 +51,14 @@ function Sidebar({
       )
       .filter(({ url }) => path === url || path.startsWith(url + "/"))
       .sort((a, b) => b.url.length - a.url.length)[0]?.index ?? 0;
-  const [choice, select] = useState<number | null>(null);
-  const current = choice ?? active;
+  const current = active;
   const group = groups[current];
   function done() {
-    select(null);
     close();
   }
   return (
     <div dir="rtl" className="flex h-full w-full">
-      <div className="stacked-side-nav-mini shrink-0 w-16 xl:w-20 border-e bg-white dark:bg-gray-900 flex flex-col items-center gap-3 py-4">
+      <div className="stacked-side-nav-mini overflow-y-auto shrink-0 w-16 xl:w-20 border-e bg-white dark:bg-gray-900 flex flex-col items-center gap-3 py-4">
         <Link
           href={root}
           onClick={done}
@@ -84,7 +80,7 @@ function Sidebar({
                 }
                 icon={<Icon size={24} />}
                 onClick={() => {
-                  select(i);
+                  router.push(root + item.items[0][0]);
                   expand?.();
                 }}
               />
@@ -154,7 +150,6 @@ function Sidebar({
                             >
                               <Menu.MenuItem eventKey={href}>
                                 <span className="flex items-center gap-2 ps-4">
-                                  <TbChevronLeft />
                                   {title}
                                 </span>
                               </Menu.MenuItem>
@@ -240,26 +235,43 @@ export default function PortalLayout({
                     setTheme(resolvedTheme === "light" ? "dark" : "light")
                   }
                 />
-                <Avatar
-                  shape="circle"
-                  className="bg-primary-subtle text-primary"
+                <details
+                  className="relative"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      e.currentTarget.open = false;
+                  }}
                 >
-                  {name.trim()[0] || "G"}
-                </Avatar>
-                <b className="hidden sm:inline">{name}</b>
-                <Button
-                  variant="plain"
-                  icon={<TbLogout />}
-                  title="خروج"
-                  aria-label="خروج"
-                  loading={logout.isPending}
-                  onClick={() =>
-                    logout.mutate(undefined, {
-                      onSuccess: () =>
-                        location.replace("/" + portal + "/auth/sign-in"),
-                    })
-                  }
-                />
+                  <summary
+                    aria-label="حساب کاربری"
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <Avatar
+                      shape="circle"
+                      className="bg-primary-subtle text-primary"
+                    >
+                      {name.trim()[0] || "G"}
+                    </Avatar>
+                    <b className="hidden sm:inline">{name}</b>⌄
+                  </summary>
+                  <div className="absolute left-0 z-50 top-full mt-2 rounded-xl bg-white dark:bg-gray-900 shadow-xl p-2 min-w-36">
+                    <Button
+                      variant="plain"
+                      icon={<TbLogout />}
+                      title="خروج"
+                      aria-label="خروج"
+                      loading={logout.isPending}
+                      onClick={() =>
+                        logout.mutate(undefined, {
+                          onSuccess: () =>
+                            location.replace("/" + portal + "/auth/sign-in"),
+                        })
+                      }
+                    >
+                      خروج
+                    </Button>
+                  </div>
+                </details>
               </div>
             }
           />
@@ -276,7 +288,7 @@ export default function PortalLayout({
         >
           <Sidebar portal={portal} close={close} />
         </Drawer>
-        <div className="p-4 sm:p-6 xl:p-8 mx-auto max-w-[1600px] w-full min-w-0">
+        <div className="gym-panel p-4 sm:p-6 xl:p-8 mx-auto max-w-[1600px] w-full min-w-0">
           {logout.isError && <p role="alert">خروج ناموفق بود</p>}
           {children}
         </div>

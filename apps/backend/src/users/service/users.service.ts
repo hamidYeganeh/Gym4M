@@ -57,7 +57,7 @@ export class UsersService {
   }
   async details(id: string) {
     const result = await this.db.database().query(
-      `SELECT ${profile},country,address,postal_code AS "postalCode",tags,to_char(birthdate,'YYYY-MM-DD') AS birthdate,
+      `SELECT ${profile},country,address,city_resource AS "cityId",(SELECT fields->'latitude' FROM resources WHERE id=city_resource) latitude,(SELECT fields->'longitude' FROM resources WHERE id=city_resource) longitude,postal_code AS "postalCode",tags,to_char(birthdate,'YYYY-MM-DD') AS birthdate,
  ARRAY(SELECT json_build_object('id',c.id,'name',c.profile->>'name') FROM clubs c WHERE c.owner=$1 OR EXISTS(SELECT 1 FROM club_managers m WHERE m.club=c.id AND m.user_id=$1)) AS clubs,
  ARRAY(SELECT json_build_object('name',c.profile->>'name','date',s.starts,'cancelled',b.cancelled,'price',s.price,'payment',b.payment) FROM booking_status b JOIN club_slots s ON s.id=b.slot JOIN clubs c ON c.id=s.club WHERE b.user_id=$1 ORDER BY s.starts DESC) AS bookings,
  ARRAY(SELECT json_build_object('device',device,'portal',audience,'date',created_at) FROM auth_sessions WHERE user_id=$1 AND expires_at>now()) AS sessions,
@@ -110,17 +110,27 @@ export class UsersService {
   }
   async save(actor: string, v: ProfileInput, id?: string) {
     return this.db.transaction(async (client) => {
+      let city = v.city;
+      if (v.cityId) {
+        const r = await client.query(
+          "SELECT name FROM resources WHERE id=$1 AND kind='locations/city' AND active AND deleted_at IS NULL AND owner IS NULL FOR SHARE",
+          [v.cityId],
+        );
+        if (!r.rowCount) throw new BadRequestException();
+        city = r.rows[0].name;
+      }
       const values = [
         v.firstname,
         v.lastname,
         v.email,
-        v.city,
+        city,
         v.country,
         v.address,
         v.postalCode,
         v.tags,
         v.avatarId,
         v.phoneNumber,
+        v.cityId ?? null,
       ];
       if (v.avatarId) {
         const image = await client.query(
@@ -131,11 +141,11 @@ export class UsersService {
       }
       const result = id
         ? await client.query<{ id: string }>(
-            `UPDATE auth_users SET firstname=$1,lastname=$2,email=$3,city=$4,country=$5,address=$6,postal_code=$7,tags=$8,avatar_id=$9 WHERE deleted_at IS NULL AND phone_number=$10 AND id=$11 RETURNING id`,
+            `UPDATE auth_users SET firstname=$1,lastname=$2,email=$3,city=$4,country=$5,address=$6,postal_code=$7,tags=$8,avatar_id=$9,city_resource=$11 WHERE deleted_at IS NULL AND phone_number=$10 AND id=$12 RETURNING id`,
             [...values, id],
           )
         : await client.query<{ id: string }>(
-            `INSERT INTO auth_users(firstname,lastname,email,city,country,address,postal_code,tags,avatar_id,phone_number,roles) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,ARRAY['user']) ON CONFLICT(phone_number) DO NOTHING RETURNING id`,
+            `INSERT INTO auth_users(firstname,lastname,email,city,country,address,postal_code,tags,avatar_id,phone_number,city_resource,roles) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,ARRAY['user']) ON CONFLICT(phone_number) DO NOTHING RETURNING id`,
             values,
           );
       const saved = result.rows[0];

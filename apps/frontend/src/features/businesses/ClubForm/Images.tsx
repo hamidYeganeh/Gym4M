@@ -1,3 +1,5 @@
+import Upload from "@repo/ui/kit/Upload";
+import { TbPhotoPlus } from "react-icons/tb";
 import { useDocuments } from "@repo/api/businesses/businesses.hooks";
 import { useController, useFormContext } from "react-hook-form";
 import { useMedia } from "@repo/api/media/media.hooks";
@@ -67,16 +69,14 @@ export default function Images({
           </button>
         ))}
       </div>
-      <input
-        className="max-w-full file:rounded-xl file:bg-primary file:text-gray-950 file:px-4 file:py-2 file:cursor-pointer"
-        aria-label={label}
-        type="file"
+      <Upload
+        key={upload.submittedAt}
+        draggable
+        showList={false}
         multiple={multi}
         accept="image/jpeg,image/png,image/webp"
         disabled={upload.isPending}
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
+        onChange={(files) => {
           if (!files.length) return;
           busy(1);
           upload
@@ -91,7 +91,14 @@ export default function Images({
             .catch(() => undefined)
             .finally(() => busy(-1));
         }}
-      />
+      >
+        <div className="py-8 px-3 text-center grid justify-items-center gap-3">
+          <TbPhotoPlus size={38} />
+          <b>تصویر را اینجا رها کنید</b>
+          <span className="text-primary">انتخاب از دستگاه</span>
+          <small>JPG · PNG · WEBP</small>
+        </div>
+      </Upload>
       {upload.isPending && <p>در حال بارگذاری…</p>}
       {upload.isError && <p role="alert">بارگذاری انجام نشد.</p>}
     </div>

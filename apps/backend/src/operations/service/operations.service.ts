@@ -21,6 +21,37 @@ export class OperationsService {
         )
     ).rows[0];
   }
+  async geography(days: number) {
+    return (
+      await this.db.database().query(
+        `WITH locations AS (
+ SELECT id,coalesce(nullif(trim(profile->>'province'),''),'نامشخص') province,coalesce(nullif(trim(profile->>'city'),''),'نامشخص') city FROM clubs WHERE status<>'trash'
+), counts AS (
+ SELECT s.club,count(*)::int bookings FROM booking_status b JOIN club_slots s ON s.id=b.slot
+ WHERE NOT b.cancelled AND b.payment IN ('paid','settled','free','legacy') AND b.created_at >= (((now() AT TIME ZONE 'Asia/Tehran')::date-($1::int-1))::timestamp AT TIME ZONE 'Asia/Tehran') GROUP BY s.club
+), totals AS (
+ SELECT province,city,count(*)::int clubs,coalesce(sum(bookings),0)::int bookings FROM locations l LEFT JOIN counts c ON c.club=l.id GROUP BY GROUPING SETS ((province,city),(province))
+), trainers AS (
+ SELECT province,city,count(distinct coach)::int coaches FROM locations l JOIN club_coaches cc ON cc.club=l.id GROUP BY GROUPING SETS ((province,city),(province))
+)
+SELECT t.*,coalesce(tr.coaches,0) coaches FROM totals t LEFT JOIN trainers tr ON tr.province=t.province AND tr.city IS NOT DISTINCT FROM t.city`,
+        [days],
+      )
+    ).rows;
+  }
+  async logs(q: string, page: number) {
+    return (
+      await this.db.database().query(
+        `WITH events AS (
+SELECT 'a'||id AS key,actor,action,subject,created_at,details FROM activity
+UNION ALL SELECT 'r'||event_id,actor,action,resource_id,created_at,jsonb_build_object('name',record->>'name','kind',record->>'kind') FROM resource_events)
+SELECT e.*,concat_ws(' ',u.firstname,u.lastname) AS person,count(*) OVER()::int AS total FROM events e LEFT JOIN auth_users u ON u.id=e.actor
+WHERE $1='' OR strpos(lower(concat_ws(' ',u.firstname,u.lastname,e.subject,e.actor,e.action,e.details::text)),lower($1))>0
+ORDER BY e.created_at DESC,e.key DESC LIMIT 20 OFFSET $2`,
+        [q, (page - 1) * 20],
+      )
+    ).rows;
+  }
   async panel(search: string) {
     const db = this.db.database();
     const users = (

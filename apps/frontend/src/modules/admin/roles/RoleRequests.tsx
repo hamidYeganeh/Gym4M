@@ -1,4 +1,10 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import Link from "next/link";
 import { useState, useRef } from "react";
 import {
@@ -21,14 +27,18 @@ const labels: Record<string, string> = {
 };
 export default function RoleRequests() {
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<RoleFilters["status"]>("pending");
-  const [role, setRole] = useState<RoleFilters["role"]>("");
+  const [status, setStatus] = useRouteValue<RoleFilters["status"]>(
+    "status",
+    "pending",
+  );
+  const [role, setRole] = useRouteValue<RoleFilters["role"]>("role", "");
   const [id, setId] = useState("");
   const [reject, setReject] = useState(false);
   const [notice, setNotice] = useState("");
   const { mutateAsync, isPending: saving } = useRoleDecision(id);
   const modal = useRef<HTMLDialogElement>(null);
-  const list = useRoleRequests({ page, status, role });
+  const [sort, order] = useRouteValue<string>("sort", "");
+  const list = useRoleRequests({ page, status, role, sort });
   const details = useRoleDetails(id);
   const item = details.data;
   async function decide(payload: RoleDecisionPayload) {
@@ -53,8 +63,8 @@ export default function RoleRequests() {
         بازگشت به داشبورد
       </Link>
       <h2>درخواست‌های نقش</h2>
-      <div className="flex gap-4">
-        <select
+      <ListTools>
+        <KitSelect
           aria-label="وضعیت"
           className="bg-white dark:bg-gray-800 p-3 rounded-xl"
           value={status}
@@ -68,8 +78,8 @@ export default function RoleRequests() {
               {labels[s]}
             </option>
           ))}
-        </select>
-        <select
+        </KitSelect>
+        <KitSelect
           aria-label="نقش"
           className="bg-white dark:bg-gray-800 p-3 rounded-xl"
           value={role}
@@ -81,8 +91,20 @@ export default function RoleRequests() {
           <option value="">همه نقش‌ها</option>
           <option value="business">کسب‌وکار</option>
           <option value="coach">مربی</option>
-        </select>
-      </div>
+        </KitSelect>
+        <KitSelect
+          className="rounded-xl dark:bg-gray-800"
+          value={sort}
+          onChange={(e) => {
+            order(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">جدیدترین</option>
+          <option value="oldest">قدیمی‌ترین</option>
+          <option value="name">نام متقاضی</option>
+        </KitSelect>
+      </ListTools>
       <div className="rounded-2xl bg-white dark:bg-gray-800 divide-y">
         {list.error ? (
           <p role="alert">دریافت درخواست‌ها انجام نشد.</p>

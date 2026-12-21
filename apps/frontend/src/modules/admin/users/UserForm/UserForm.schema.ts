@@ -15,6 +15,7 @@ export const schema = z.object({
     (v) => !v || z.email().safeParse(v).success,
     "ایمیل معتبر وارد کنید",
   ),
+  cityId: z.string().nullable(),
   city: text(100),
   country: text(100),
   address: text(500),

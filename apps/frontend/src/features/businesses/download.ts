@@ -12,24 +12,30 @@ export function download(clubs: Club[]) {
       states[c.status],
     ]),
   ];
-  downloadRows(lines, "clubs");
+  return downloadRows(lines, "clubs");
 }
-export function downloadRows(lines: string[][], name: string) {
-  const csv = lines
-    .map((row) =>
-      row
-        .map(
-          (v) =>
-            '"' + v.replace(/^\s*[+=@-]/, "'$&").replaceAll('"', '""') + '"',
-        )
-        .join(","),
-    )
-    .join("\r\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }),
-  );
-  a.download = name + ".csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+
+export async function downloadRows(lines: (string | number)[][], name: string) {
+  const { Workbook } = await import("exceljs");
+  const book = new Workbook();
+  const sheet = book.addWorksheet(name, {
+    views: [{ rightToLeft: true, state: "frozen", ySplit: 1 }],
+  });
+  sheet.addRows(lines);
+  sheet.columns.forEach((column) => (column.width = 24));
+  sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  sheet.getRow(1).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF185B49" },
+  };
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: lines[0]!.length },
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
+  link.download = name + ".xlsx";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }

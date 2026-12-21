@@ -53,6 +53,7 @@ const profileSchema = z.strictObject({
   lastname: z.string().trim().min(1).max(100),
   phoneNumber: z.string().regex(/^\+989[0-9]{9}$/),
   email: z.union([z.email().max(254), z.literal('')]),
+  cityId: z.uuid().nullable().optional(),
   city: z.string().trim().max(100),
   country: z.string().trim().max(100),
   address: z.string().trim().max(500),

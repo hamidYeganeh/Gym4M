@@ -153,6 +153,12 @@ export async function testCommunity({
     body: 'Great',
     stars: 5,
   });
+assert.equal((await read.publicFeed(id)).reviews.length,0);
+const pending=(await read.admin(admin)).reviews.find(x=>x.club===id&&x.author===user)
+assert.equal(pending.status,"pending")
+await act.admin(admin,{action:"reviewStatus",id:pending.id,status:"rejected"})
+assert.equal((await read.publicFeed(id)).reviews.length,0);
+await act.admin(admin,{action:"reviewStatus",id:pending.id,status:"approved"})
   const review = (await read.publicFeed(id)).reviews[0];
   await change({ action: 'reply', id: review.id, body: 'Thanks' });
   await act.admin(admin, { action: 'moderate', id: review.id, hidden: true });

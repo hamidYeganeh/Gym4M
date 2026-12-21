@@ -1,4 +1,10 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import DailyCapacity from "@/features/businesses/DailyCapacity";
 import { useState } from "react";
 import Link from "next/link";
@@ -10,7 +16,7 @@ import { TbBuilding, TbCalendarEvent, TbTicket, TbCoin } from "react-icons/tb";
 export default function ClubOverview() {
   const { list } = useClubs("business");
   const report = useReport("business");
-  const [days, setDays] = useState(7);
+  const [days, setDays] = useRouteValue<number>("days", 7);
   const [today] = useState(() =>
     Math.floor((Date.now() + 12600000) / 86400000),
   );
@@ -37,18 +43,20 @@ export default function ClubOverview() {
     <div className="space-y-5">
       <div className="flex gap-3 flex-wrap items-center">
         <h3 className="me-auto">عملکرد باشگاه‌ها</h3>
-        <select
-          className={filter}
-          value={days}
-          aria-label="بازه زمانی"
-          onChange={(e) => setDays(+e.target.value)}
-        >
-          {[7, 14, 30].map((n) => (
-            <option key={n} value={n}>
-              {n.toLocaleString("fa-IR")} روز اخیر
-            </option>
-          ))}
-        </select>
+        <ListTools>
+          <KitSelect
+            className={filter}
+            value={days}
+            aria-label="بازه زمانی"
+            onChange={(e) => setDays(+e.target.value)}
+          >
+            {[7, 14, 30].map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString("fa-IR")} روز اخیر
+              </option>
+            ))}
+          </KitSelect>
+        </ListTools>
         <Link className={button} href="/business/clubs/create">
           افزودن باشگاه
         </Link>
@@ -79,7 +87,7 @@ export default function ClubOverview() {
                 ],
               ] as const
             ).map(([title, n, Icon, color]) => (
-              <Card key={title}>
+              <Card key={title} className="pulse-stat">
                 <Icon
                   className={
                     "float-left rounded-full p-2 text-gray-900 " + color

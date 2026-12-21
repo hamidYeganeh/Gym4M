@@ -1,3 +1,5 @@
+import KitSelect from "@/components/shared/KitSelect";
+import { Controller as SelectController } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass } from "../../community/FormShell";
@@ -8,6 +10,7 @@ import { stages } from "../labels";
 export function ContactForm({ club, busy, save, record }: Props) {
   const {
     register,
+    control: selectControl,
     handleSubmit,
     formState: { errors },
   } = useForm<Values>({
@@ -46,13 +49,24 @@ export function ContactForm({ club, busy, save, record }: Props) {
       )}
       <label>
         مرحله ارتباط
-        <select className={inputClass} {...register("stage")}>
-          {Object.entries(stages).map(([key, title]) => (
-            <option key={key} value={key}>
-              {title}
-            </option>
-          ))}
-        </select>
+        <SelectController
+          control={selectControl}
+          name={"stage"}
+          render={({ field }) => (
+            <KitSelect
+              className={inputClass}
+              value={String(field.value ?? "")}
+              onBlur={field.onBlur}
+              onChange={(e) => field.onChange(e.target.value)}
+            >
+              {Object.entries(stages).map(([key, title]) => (
+                <option key={key} value={key}>
+                  {title}
+                </option>
+              ))}
+            </KitSelect>
+          )}
+        />
       </label>
       <label>
         پیگیری بعدی (اختیاری)

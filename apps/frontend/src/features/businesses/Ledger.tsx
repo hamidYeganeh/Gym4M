@@ -1,6 +1,12 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
 import { StatementCheck } from "./StatementCheck";
 import Dialog from "@repo/ui/kit/Dialog";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
 import { net, fee, earned, exportLedger } from "./financialReport";
 import ReceiptForm from "./ReceiptForm/ReceiptForm";
 import Input from "@repo/ui/kit/Input";
@@ -17,29 +23,49 @@ import { paymentLabels } from "./paymentLabels";
 export default function Ledger({ portal }: { portal: Portal }) {
   const can = usePermissions(portal);
   const [entry, edit] = useState<Entry | null>(null);
-  const [q, search] = useState("");
+  const [q, search] = useRouteValue<string>("q", "");
   const { list, reconcile, payout, refund } = useLedger(portal);
-  const [status, set] = useState("");
+  const [status, set] = useRouteValue<string>("status", "");
   const [page, go] = useState(1);
   const [size, resize] = useState(10);
   const all = list.data ?? [];
-  const [club, selectClub] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [exportState, setExport] = useState("idle");
+  const [club, selectClub] = useRouteValue<string>("club", "");
+  const [from, setFrom] = useRouteValue<string>("from", "");
+  const [to, setTo] = useRouteValue<string>("to", "");
+
   const clubs = new Map(all.map((r) => [r.clubId, r.club]));
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran" });
-  const rows = all.filter(
-    (r) =>
-      (!club || r.clubId === club) &&
-      (!from || day.format(new Date(r.date)) >= from) &&
-      (!to || day.format(new Date(r.date)) <= to) &&
-      (!status || r.status === status) &&
-      [r.club, r.id, r.reference].join(" ").includes(q.trim()),
+  const { order, onSort } = useOrder<Entry>(
+    {
+      id: (r) => r.id,
+      channel: (r) => r.channel,
+      club: (r) => r.club,
+      rial: (r) => r.rial,
+      fee,
+      net,
+      requested: (r) => r.requested,
+      status: (r) => r.status,
+      date: (r) => r.date,
+      reference: (r) => r.reference,
+      receipt: (r) => r.receipt,
+    },
+    go,
+  );
+  const rows = order(
+    all.filter(
+      (r) =>
+        (!club || r.clubId === club) &&
+        (!from || day.format(new Date(r.date)) >= from) &&
+        (!to || day.format(new Date(r.date)) <= to) &&
+        (!status || r.status === status) &&
+        [r.club, r.id, r.reference].join(" ").includes(q.trim()),
+    ),
   );
   const columns: ColumnDef<Entry>[] = [
     { header: "سفارش", accessorKey: "id" },
     {
+      id: "channel",
+      accessorFn: (r) => r.channel,
       header: "روش",
       cell: ({ row }) =>
         ({
@@ -57,14 +83,20 @@ export default function Ledger({ portal }: { portal: Portal }) {
         (Number(row.original.rial) / 10).toLocaleString("fa-IR"),
     },
     {
+      id: "fee",
+      accessorFn: (r) => fee(r),
       header: "کمیسیون",
       cell: ({ row }) => fee(row.original).toLocaleString("fa-IR"),
     },
     {
+      id: "net",
+      accessorFn: (r) => net(r),
       header: "خالص",
       cell: ({ row }) => net(row.original).toLocaleString("fa-IR"),
     },
     {
+      id: "requested",
+      accessorFn: (r) => r.requested,
       header: "درخواست تسویه",
       cell: ({ row }) =>
         row.original.requested ? date(row.original.requested) : "—",
@@ -142,91 +174,105 @@ export default function Ledger({ portal }: { portal: Portal }) {
     <main className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3>کیف پول و تسویه</h3>
-        <Button
-          disabled={!rows.length || exportState === "busy"}
-          icon={<TbDownload />}
-          onClick={async () => {
-            setExport("busy");
-            try {
-              await exportLedger(rows);
-              setExport("idle");
-            } catch {
-              setExport("failed");
-            }
-          }}
-        >
-          خروجی اکسل
-        </Button>
+        <ListTools disabled={!rows.length} download={() => exportLedger(rows)}>
+          <div className="flex flex-wrap gap-4 items-end">
+            <label>
+              باشگاه
+              <KitSelect
+                className={filter + " block max-w-full"}
+                value={club}
+                onChange={(e) => {
+                  selectClub(e.target.value);
+                  go(1);
+                }}
+              >
+                <option value="">همه باشگاه‌ها</option>
+                {Array.from(clubs, ([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </KitSelect>
+            </label>
+            <label>
+              آخرین تغییر از
+              <Input
+                type="date"
+                value={from}
+                max={to}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  go(1);
+                }}
+              />
+            </label>
+            <label>
+              تا پایان روز
+              <Input
+                type="date"
+                value={to}
+                min={from}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  go(1);
+                }}
+              />
+            </label>
+            <Button
+              onClick={() => {
+                selectClub("");
+                setFrom("");
+                setTo("");
+                search("");
+                set("");
+                go(1);
+              }}
+            >
+              حذف فیلترها
+            </Button>
+          </div>
+          {to && from > to && (
+            <p role="alert">
+              تاریخ پایان باید پس از تاریخ شروع یا برابر با آن باشد.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <div className="grow">
+              <Input
+                placeholder="جستجوی باشگاه، سفارش یا مرجع"
+                aria-label="جستجوی پرداخت"
+                value={q}
+                onChange={(e) => {
+                  search(e.target.value);
+                  go(1);
+                }}
+              />
+            </div>
+            <KitSelect
+              className={filter + " mb-4"}
+              value={status}
+              aria-label="وضعیت پرداخت"
+              onChange={(e) => {
+                set(e.target.value);
+                go(1);
+              }}
+            >
+              <option value="">همه وضعیت‌ها</option>
+              {Object.entries(paymentLabels).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </KitSelect>
+          </div>
+        </ListTools>{" "}
       </div>
       <p>
         دفتر تراکنش‌ها • مبالغ به تومان • تسویه و بازپرداخت با ثبت رسید توسط
         مسئول مالی
       </p>
-      {exportState === "failed" && (
-        <p role="alert">ساخت فایل اکسل انجام نشد. دوباره تلاش کنید.</p>
-      )}
       <Card>
-        <div className="flex flex-wrap gap-4 items-end">
-          <label>
-            باشگاه
-            <select
-              className={filter + " block max-w-full"}
-              value={club}
-              onChange={(e) => {
-                selectClub(e.target.value);
-                go(1);
-              }}
-            >
-              <option value="">همه باشگاه‌ها</option>
-              {Array.from(clubs, ([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            آخرین تغییر از
-            <Input
-              type="date"
-              value={from}
-              max={to}
-              onChange={(e) => {
-                setFrom(e.target.value);
-                go(1);
-              }}
-            />
-          </label>
-          <label>
-            تا پایان روز
-            <Input
-              type="date"
-              value={to}
-              min={from}
-              onChange={(e) => {
-                setTo(e.target.value);
-                go(1);
-              }}
-            />
-          </label>
-          <Button
-            onClick={() => {
-              selectClub("");
-              setFrom("");
-              setTo("");
-              search("");
-              set("");
-              go(1);
-            }}
-          >
-            حذف فیلترها
-          </Button>
-        </div>
-        {to && from > to && (
-          <p role="alert">
-            تاریخ پایان باید پس از تاریخ شروع یا برابر با آن باشد.
-          </p>
-        )}
+        {" "}
         <p className="mt-4">
           فروش موفق آنلاین در نتایج فعلی •{" "}
           {rows.filter(earned).length.toLocaleString("fa-IR")} پرداخت
@@ -303,35 +349,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
       {payout.isError && <p role="alert">ثبت درخواست تسویه ممکن نشد.</p>}
       {payout.isSuccess && <p role="status">درخواست تسویه ثبت شد.</p>}
       <Card>
-        <div className="flex flex-wrap gap-3">
-          <div className="grow">
-            <Input
-              placeholder="جستجوی باشگاه، سفارش یا مرجع"
-              aria-label="جستجوی پرداخت"
-              value={q}
-              onChange={(e) => {
-                search(e.target.value);
-                go(1);
-              }}
-            />
-          </div>
-          <select
-            className={filter + " mb-4"}
-            value={status}
-            aria-label="وضعیت پرداخت"
-            onChange={(e) => {
-              set(e.target.value);
-              go(1);
-            }}
-          >
-            <option value="">همه وضعیت‌ها</option>
-            {Object.entries(paymentLabels).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
+        {" "}
         {reconcile.isError && (
           <p role="alert">
             ثبت سند انجام نشد. دسترسی مالی و شماره رسید را بررسی کنید.
@@ -342,7 +360,8 @@ export default function Ledger({ portal }: { portal: Portal }) {
         ) : (
           <div className="overflow-auto whitespace-nowrap">
             <DataTable
-              columns={columns.map((c) => ({ ...c, enableSorting: false }))}
+              columns={columns}
+              onSort={onSort}
               data={rows.slice((page - 1) * size, page * size)}
               loading={list.isPending}
               noData={!list.isPending && !rows.length}

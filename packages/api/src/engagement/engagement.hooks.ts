@@ -32,3 +32,14 @@ export function useFeatured() {
   });
   return { ad: view.data, track: mutate };
 }
+
+export function useLeads(id: string) {
+  const queryKey = ["admin-leads", id];
+  const cache = useQueryClient();
+  const view = useQuery({ queryKey, queryFn: engagement.leads, enabled: !!id });
+  const save = useMutation({
+    mutationFn: engagement.writeLead,
+    onSuccess: () => cache.invalidateQueries({ queryKey }),
+  });
+  return { view, save };
+}

@@ -5,12 +5,12 @@ import { FormShell, inputClass, type FormProps } from "../FormShell";
 import type { Values } from "./TermsForm.types";
 import { schema } from "./TermsForm.schema";
 import { payload } from "./TermsForm.mappers";
-export function TermsForm(props: FormProps) {
+export function TermsForm(props: FormProps & {initial?:Values}) {
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<Values>({ resolver: zodResolver(schema) });
+  } = useForm<Values>({ defaultValues:props.initial,resolver: zodResolver(schema) });
   return (
     <FormShell
       busy={props.busy}

@@ -9,7 +9,7 @@ import { DatabaseService } from '../../database/service/database.service.js';
 import { visible } from '../../businesses/service/discovery.service.js';
 import { parse } from '../../account/dto/account.dto.js';
 import { permissions } from './permissions.js';
-import { command, kind, event } from '../dto/engagement.dto.js';
+import { leadCommand, command, kind, event } from '../dto/engagement.dto.js';
 type Role = 'admin' | 'business';
 type Command = ReturnType<typeof command.parse>;
 const members = `SELECT u.id AS member,trim(concat_ws(' ',u.firstname,u.lastname)) AS name,count(b.admitted_at)::int AS visits,max(b.admitted_at) AS last
@@ -23,6 +23,36 @@ const live = `${visible} AND a.state='approved' AND now()>=a.starts AND now()<a.
 @Injectable()
 export class EngagementService {
   constructor(private db: DatabaseService) {}
+  leads(user: string, body?: unknown) {
+    return this.db.transaction(async (c) => {
+      if (!(await permissions(c, user)).includes('tickets'))
+        throw new ForbiddenException();
+      if (body === undefined)
+        return (
+          await c.query(
+            "SELECT id,version,details,history,updated FROM admin_leads WHERE owner=$1 ORDER BY nullif(details->>'due','') NULLS LAST,updated DESC",
+            [user],
+          )
+        ).rows;
+      const { id, version, details } = parse(leadCommand, body);
+      const result = !id
+        ? await c.query(
+            'INSERT INTO admin_leads(owner,details) VALUES($1,$2) RETURNING id',
+            [user, details],
+          )
+        : details
+          ? await c.query(
+              "UPDATE admin_leads SET history=jsonb_build_array(details||jsonb_build_object('at',updated))||history,details=$4,version=version+1,updated=now() WHERE owner=$1 AND id=$2 AND version=$3 RETURNING id",
+              [user, id, version, details],
+            )
+          : await c.query(
+              'DELETE FROM admin_leads WHERE owner=$1 AND id=$2 AND version=$3 RETURNING id',
+              [user, id, version],
+            );
+      if (!result.rowCount) throw new ConflictException();
+      return result.rows[0];
+    });
+  }
   private async clubs(
     c: PoolClient,
     role: Role,
@@ -63,8 +93,19 @@ export class EngagementService {
       const sql =
         section === 'crm'
           ? contacts
-          : `SELECT a.id,a.title,a.copy,a.starts,a.ends,a.state,a.reason,count(v.ad)::int AS views,count(v.ad) FILTER(WHERE clicked)::int AS clicks FROM club_ads a LEFT JOIN ad_reach v ON a.id=v.ad WHERE a.club=$1 GROUP BY a.id ORDER BY a.created DESC`;
-      return { clubs, items: (await c.query(sql, [id])).rows };
+          : `SELECT a.club,a.id,a.title,a.copy,a.starts,a.ends,a.state,a.reason,(SELECT coalesce(json_agg(t),'[]') FROM (SELECT day,count(*)::int AS views,count(*) FILTER(WHERE clicked)::int AS clicks FROM ad_reach WHERE ad=a.id AND day>=(now() AT TIME ZONE 'Asia/Tehran')::date-59 GROUP BY day) t) AS daily,count(v.ad)::int AS views,count(v.ad) FILTER(WHERE clicked)::int AS clicks FROM club_ads a LEFT JOIN ad_reach v ON a.id=v.ad WHERE a.club=ANY($1::uuid[]) GROUP BY a.id ORDER BY a.created DESC`;
+      return {
+        clubs,
+        items: (
+          await c.query(sql, [
+            section === 'ads'
+              ? role === 'admin' && !club
+                ? clubs.map((x) => x.id)
+                : [id]
+              : id,
+          ])
+        ).rows,
+      };
     });
   }
   save(role: Role, user: string, input: unknown) {

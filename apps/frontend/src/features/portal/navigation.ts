@@ -1,5 +1,8 @@
 import { categories, type Portal } from "@repo/api/resources/resources.dto";
 import {
+  TbStar,
+  TbDiscount,
+  TbWallet,
   TbSpeakerphone,
   TbCoin,
   TbMapPin,
@@ -47,8 +50,59 @@ export function sections(p: Portal): { title: string; items: Item[] }[] {
         [admin ? "/operations" : "", "داشبورد", TbLayoutDashboard],
         ["/crm", "ارتباط با مشتریان", TbUsers],
         ["/ads", "تبلیغات", TbSpeakerphone],
-        ["/community", admin ? "مدیریت خدمات" : "خدمات باشگاه", TbCertificate],
       ],
+    },
+    {
+      title: admin ? "مدیریت خدمات" : "خدمات باشگاه",
+      items: (admin
+        ? [
+            "tickets",
+            "discount",
+            "terms",
+            "reviews",
+            "credit",
+            "content",
+            "access",
+          ]
+        : [
+            "members",
+            "team",
+            "calendar",
+            "discount",
+            "reviews",
+            "terms",
+            "tickets",
+          ]
+      ).map((k): Item => [
+        "/community/" + k,
+        (
+          {
+            access: "دسترسی کارکنان",
+            members: "اعضا و اشتراک‌ها",
+            team: "مربیان",
+            calendar: "تعطیلی و قیمت",
+            tickets: "درخواست‌ها",
+            reviews: "نظرات",
+            discount: "تخفیف‌ها",
+            terms: "قراردادها",
+            content: "محتوا",
+            credit: "اعتبار کیف پول",
+          } as Record<string, string>
+        )[k],
+        (
+          {
+            tickets: TbInbox,
+            discount: TbDiscount,
+            reviews: TbStar,
+            credit: TbWallet,
+            content: TbSpeakerphone,
+            access: TbShieldCheck,
+            team: TbUserCheck,
+            members: TbUsers,
+            calendar: TbCalendarEvent,
+          } as Record<string, typeof TbCertificate>
+        )[k] ?? TbCertificate,
+      ]),
     },
     ...(admin
       ? [

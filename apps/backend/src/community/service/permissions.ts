@@ -2,6 +2,9 @@ import type { Pool, PoolClient } from 'pg';
 export const required = {
   grant: 'access',
   terms: 'terms',
+  reviewStatus: 'reviews',
+  editOffer: 'discount',
+  deleteOffer: 'discount',
   campaign: 'discount',
   disable: 'discount',
   answer: 'tickets',

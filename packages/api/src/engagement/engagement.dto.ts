@@ -18,6 +18,8 @@ export type Contact = {
   }[];
 };
 export type Ad = {
+  daily: { day: string; views: number; clicks: number }[];
+  club: string;
   id: string;
   title: string;
   copy: string;
@@ -53,3 +55,21 @@ export type Command = { club: string } & (
   | ({ action: "ad" } & Pick<Ad, "title" | "copy" | "starts" | "ends">)
   | { action: "status"; id: string; state: State; reason?: string }
 );
+
+export type LeadData = {
+  name: string;
+  phone: string;
+  stage: string;
+  next: string;
+  due: string;
+  contract: string;
+  note: string;
+};
+export type Lead = {
+  updated: string;
+  id: string;
+  version: number;
+  details: LeadData;
+  history: (LeadData & { at: string })[];
+};
+export type LeadCommand = { id?: string; version?: number; details?: LeadData };

@@ -1,5 +1,11 @@
 "use client";
-import { useState } from "react";
+import KitSelect from "@/components/shared/KitSelect";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
+
 import Card from "@repo/ui/kit/Card";
 import Link from "next/link";
 import { useClubs } from "@repo/api/businesses/businesses.hooks";
@@ -15,7 +21,7 @@ export default function Workspace({
   tab: string;
 }) {
   const { list } = useClubs(portal);
-  const [id, select] = useState("");
+  const [id, select] = useRouteValue<string>("club", "");
   const clubs = list.data?.filter((c) => c.status !== "trash") ?? [];
   const chosen = clubs.find((c) => c.id === id) ?? clubs[0];
   const { detail, writable } = useClubs(
@@ -28,7 +34,7 @@ export default function Workspace({
         <div className="flex flex-wrap justify-between items-center">
           <h3>{tab === "slots" ? "مدیریت سانس‌ها" : "رزروها"}</h3>
           {chosen ? (
-            <select
+            <KitSelect
               aria-label="باشگاه"
               className={filter}
               value={chosen.id}
@@ -39,7 +45,7 @@ export default function Workspace({
                   {c.profile.name}
                 </option>
               ))}
-            </select>
+            </KitSelect>
           ) : list.isPending ? (
             "در حال دریافت…"
           ) : (
@@ -48,9 +54,27 @@ export default function Workspace({
         </div>
       </Card>
       {chosen && tab === "slots" ? (
-        <Card className="min-w-0">
-          <Calendar key={chosen.id} portal={portal} id={chosen.id} />
-        </Card>
+        portal === "admin" ? (
+          <Card>
+            <Link
+              className="font-bold"
+              href={
+                base(portal) +
+                "/" +
+                chosen.owner +
+                "/clubs/" +
+                chosen.id +
+                "/slots"
+              }
+            >
+              تقویم سانس‌های {chosen.profile.name} ←
+            </Link>
+          </Card>
+        ) : (
+          <Card className="min-w-0">
+            <Calendar key={chosen.id} portal={portal} id={chosen.id} />
+          </Card>
+        )
       ) : (
         chosen &&
         (detail.data ? (

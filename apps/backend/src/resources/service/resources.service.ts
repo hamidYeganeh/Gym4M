@@ -1,3 +1,4 @@
+import { defaults } from './defaults.js';
 import type { PoolClient } from 'pg';
 import {
   BadRequestException,
@@ -16,6 +17,30 @@ function view({ fields, ...row }: Record<string, any>) {
 @Injectable()
 export class ResourcesService {
   constructor(private db: DatabaseService) {}
+  seed(s: Scope) {
+    return this.db.transaction(async (c) => {
+      async function add(kind: string, only?: string): Promise<number> {
+        const rows = defaults(kind).filter((r) => !only || r.name === only);
+        if (parents[kind])
+          await add(
+            parents[kind],
+            kind === 'locations/city' ? undefined : rows[0].parent!,
+          );
+        const result = await c.query(
+          `WITH added AS (
+INSERT INTO resources(kind,name,parent,owner)
+SELECT $1,d.name,p.id,$2 FROM jsonb_to_recordset($3::jsonb) d(name text,parent text)
+LEFT JOIN LATERAL (SELECT id FROM resources WHERE kind=$4 AND name=d.parent AND (owner IS NULL OR owner=$2) AND active AND deleted_at IS NULL ORDER BY owner NULLS FIRST,id LIMIT 1) p ON true
+WHERE (d.parent IS NULL OR p.id IS NOT NULL) AND NOT EXISTS(SELECT FROM resources r WHERE r.kind=$1 AND r.name=d.name AND (r.owner IS NULL OR r.owner=$2) AND (r.parent IS NULL OR r.parent=p.id))
+ON CONFLICT DO NOTHING RETURNING *)
+INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$5,'seed',to_jsonb(added) FROM added`,
+          [kind, s.owner, JSON.stringify(rows), parents[kind] ?? null, s.actor],
+        );
+        return result.rowCount ?? 0;
+      }
+      return { count: await add(s.kind) };
+    });
+  }
   async list(s: Scope, q: object) {
     const f = parse(filters, q);
     const where =
@@ -30,6 +55,7 @@ export class ResourcesService {
     ];
     const order = {
       name: 'name',
+      isActive: 'active',
       createdAt: 'created_at',
       sortOrder: "(fields->>'sortOrder')::int",
     }[f.sortBy];
@@ -82,7 +108,19 @@ export class ResourcesService {
           [id, s.owner],
         )
       ).rows;
-    return view(row);
+    const children = await db.query(
+      'SELECT id,kind,name,active AS "isActive",owner,created_at AS "createdAt" FROM resources WHERE parent=$1 AND (owner IS NULL OR owner=$2) AND deleted_at IS NULL ORDER BY name,id',
+      [id, s.owner],
+    );
+    const parent = row.parentId
+      ? (
+          await db.query(
+            'SELECT id,kind,name FROM resources WHERE id=$1 AND (owner IS NULL OR owner=$2) AND deleted_at IS NULL',
+            [row.parentId, s.owner],
+          )
+        ).rows[0]
+      : null;
+    return { ...view(row), parent, children: children.rows };
   }
   async importRows(s: Scope, rows: object[]) {
     return this.db.transaction(async (c) => {

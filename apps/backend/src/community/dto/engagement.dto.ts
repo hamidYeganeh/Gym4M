@@ -34,3 +34,26 @@ export const command = z.discriminatedUnion('action', [
     reason: text.max(180).optional(),
   }),
 ]);
+
+export const leadCommand = z
+  .strictObject({
+    id: z.uuid().optional(),
+    version: z.number().int().positive().optional(),
+    details: z
+      .strictObject({
+        name: z.string().trim().min(1).max(120),
+        phone: z
+          .string()
+          .trim()
+          .regex(/^[+0-9۰-۹ -]{7,20}$/),
+        stage: z.enum(['new', 'contact', 'negotiating', 'signed', 'lost']),
+        next: z.string().max(250),
+        due: z.union([z.iso.date(), z.literal('')]),
+        contract: z.string().max(2000),
+        note: z.string().max(1000),
+      })
+      .optional(),
+  })
+  .refine(
+    (v) => Boolean(v.id) === Boolean(v.version) && (!!v.id || !!v.details),
+  );

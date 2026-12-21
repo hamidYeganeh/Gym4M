@@ -1,3 +1,5 @@
+import KitSelect from "@/components/shared/KitSelect";
+import { Controller as SelectController } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useResolve } from "@repo/api/account/account.hooks";
@@ -9,6 +11,7 @@ export function DecisionForm({ id }: { id: string }) {
   const {
     handleSubmit,
     register,
+    control: selectControl,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema) });
   return (
@@ -18,13 +21,21 @@ export function DecisionForm({ id }: { id: string }) {
     >
       <label>
         نتیجه
-        <select
-          className="block rounded-lg w-full border border-gray-500/40 p-2 bg-white dark:bg-gray-800"
-          {...register("status")}
-        >
-          <option value="completed">رسیدگی انجام شد</option>
-          <option value="rejected">رد شد</option>
-        </select>
+        <SelectController
+          control={selectControl}
+          name={"status"}
+          render={({ field }) => (
+            <KitSelect
+              className="block rounded-lg w-full border border-gray-500/40 p-2 bg-white dark:bg-gray-800"
+              value={String(field.value ?? "")}
+              onBlur={field.onBlur}
+              onChange={(e) => field.onChange(e.target.value)}
+            >
+              <option value="completed">رسیدگی انجام شد</option>
+              <option value="rejected">رد شد</option>
+            </KitSelect>
+          )}
+        />
         {errors.status && <small role="alert">{errors.status?.message}</small>}
       </label>
       <label>

@@ -11,6 +11,21 @@ export default function ClubPages({
   portal: Portal;
   parts?: string[];
 }) {
+  if (
+    portal === "admin" &&
+    parts.length === 4 &&
+    parts[1] === "clubs" &&
+    parts[3] === "slots"
+  )
+    return (
+      <ClubDetails
+        key={parts.join()}
+        portal={portal}
+        id={parts[2]!}
+        owner={parts[0]}
+        initial={9}
+      />
+    );
   const [id, action] = parts;
   if (
     parts.length > 2 ||

@@ -1,4 +1,5 @@
 "use client";
+import KitSelect from "@/components/shared/KitSelect";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -21,6 +22,12 @@ import { useClubs } from "@repo/api/businesses/businesses.hooks";
 import { clubImage } from "@repo/api/businesses/businesses.endpoints";
 import type { Club, Portal } from "@repo/api/businesses/businesses.dto";
 import { base, button, filter, states } from "./labels";
+import {
+  ListTools,
+  useRouteValue,
+  useOrder,
+} from "@/features/portal/ListTools";
+import { TbMap, TbList, TbCalendarEvent } from "react-icons/tb";
 import ClubMap from "./ClubMap";
 import { download } from "./download";
 export function Stats({ clubs }: { clubs: Club[] }) {
@@ -29,28 +36,28 @@ export function Stats({ clubs }: { clubs: Club[] }) {
     <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {(
         [
-          ["همه باشگاه‌ها", live.length, TbBuilding, "bg-sky-200"],
+          ["همه باشگاه‌ها", live.length, TbBuilding, "bg-info-subtle"],
           [
             "فعال",
             live.filter((c) => c.status === "active").length,
             TbCircleCheck,
-            "bg-emerald-200",
+            "bg-success-subtle",
           ],
           [
             "در انتظار بررسی",
             live.filter((c) => c.status === "pending").length,
             TbClock,
-            "bg-orange-200",
+            "bg-warning-subtle",
           ],
           [
             "تعلیق",
             live.filter((c) => c.status === "suspended").length,
             TbBan,
-            "bg-rose-200",
+            "bg-error-subtle",
           ],
         ] as const
       ).map(([label, n, Icon, color]) => (
-        <Card key={label}>
+        <Card key={label} className="pulse-stat">
           <div className="flex items-center flex-wrap gap-3 justify-between">
             <div>
               {label}
@@ -58,7 +65,7 @@ export function Stats({ clubs }: { clubs: Club[] }) {
             </div>
             <Icon
               size={48}
-              className={color + " rounded-full text-gray-900 p-3"}
+              className={color + " rounded-full text-gray-900 dark:text-gray-100 p-3"}
             />
           </div>
         </Card>
@@ -72,12 +79,12 @@ export function StatusBadge({ status }: { status: Club["status"] }) {
       className={
         "inline-block text-xs font-bold px-3 py-1 rounded-lg " +
         (status === "active"
-          ? "bg-emerald-100 text-emerald-900"
+          ? "bg-success-subtle text-success"
           : status === "pending"
-            ? "bg-amber-100 text-amber-900"
+            ? "bg-warning-subtle text-warning"
             : status === "draft"
-              ? "bg-sky-100 text-sky-900"
-              : "bg-rose-100 text-rose-900")
+              ? "bg-info-subtle text-info"
+              : "bg-error-subtle text-error")
       }
     >
       {states[status]}
@@ -93,8 +100,26 @@ export default function ClubList({
 }) {
   const { list, writable } = useClubs(portal);
   const root = base(portal);
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [search, setSearch] = useRouteValue<string>("q", "");
+  const [province, setProvince] = useRouteValue<string>("province", "");
+  const [city, setCity] = useRouteValue<string>("city", "");
+  const [type, setType] = useRouteValue<string>("type", "");
+  const [status, setStatus] = useRouteValue<string>("status", "");
+  const [owner, setOwner] = useRouteValue<string>("owner", "");
+  const filters: Record<string, string> = {
+    province,
+    city,
+    type,
+    status,
+    owner,
+  };
+  const setters: Record<string, (v: string) => void> = {
+    province: setProvince,
+    city: setCity,
+    type: setType,
+    status: setStatus,
+    owner: setOwner,
+  };
   const [sort, setSort] = useState({ key: "", desc: false });
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
@@ -141,7 +166,7 @@ export default function ClubList({
           <Avatar
             shape="round"
             size={42}
-            className="bg-sky-100 text-sky-800"
+            className="bg-info-subtle text-info"
             src={
               c.profile.logo
                 ? clubImage(portal, c.id, c.profile.logo)
@@ -170,6 +195,16 @@ export default function ClubList({
       enableSorting: false,
       cell: ({ row: { original: c } }) => (
         <div className="flex gap-4 text-xl">
+          <Link
+            aria-label="تقویم سانس‌ها"
+            href={
+              portal === "admin"
+                ? root + "/" + c.owner + "/clubs/" + c.id + "/slots"
+                : root + "/" + c.id + "/slots"
+            }
+          >
+            <TbCalendarEvent />
+          </Link>
           <Link aria-label="جزئیات" href={root + "/" + c.id}>
             <TbEye />
           </Link>
@@ -201,14 +236,22 @@ export default function ClubList({
                     ? "زباله‌دان باشگاه‌ها"
                     : "باشگاه‌ها"}
             </h3>
-            <Button
-              disabled={!rows.length}
-              icon={<TbCloudDownload />}
-              onClick={() => download(chosen.length ? chosen : rows)}
-            >
-              دانلود{" "}
-              {chosen.length ? chosen.length.toLocaleString("fa-IR") : "CSV"}
-            </Button>
+            {["map", "list"].includes(view) && (
+              <Link
+                className="rounded-xl border p-3"
+                aria-label={
+                  view === "map" ? "فهرست" : "نقشه باشگاه‌ها و مربیان"
+                }
+                href={
+                  root +
+                  (view === "map" ? "" : "/map") +
+                  "?" +
+                  new URLSearchParams({ ...filters, q: search })
+                }
+              >
+                {view === "map" ? <TbList size={22} /> : <TbMap size={22} />}
+              </Link>
+            )}
             {writable && (
               <Link href={root + "/create"} className={button}>
                 <TbPlus size={20} />
@@ -217,44 +260,60 @@ export default function ClubList({
             )}
           </div>
           <div className="flex flex-wrap gap-3">
-            <div className="grow">
-              <Input
-                prefix={<TbSearch />}
-                aria-label="جستجو"
-                placeholder="نام باشگاه، شهر، مالک یا تلفن…"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                  select([]);
-                }}
-              />
-            </div>
-            {Object.entries({
-              province: "استان",
-              city: "شهر",
-              type: "نوع",
-              status: "وضعیت",
-            }).map(([key, label]) => (
-              <select
-                className={filter}
-                aria-label={label}
-                key={key}
-                value={filters[key] ?? ""}
-                onChange={(e) => {
-                  setFilters({ ...filters, [key]: e.target.value });
+            <ListTools
+              disabled={!rows.length}
+              download={() => download(chosen.length ? chosen : rows)}
+            >
+              <div className="grow">
+                <Input
+                  prefix={<TbSearch />}
+                  aria-label="جستجو"
+                  placeholder="نام باشگاه، شهر، مالک یا تلفن…"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                    select([]);
+                  }}
+                />
+              </div>
+              {Object.entries({
+                owner: "مالک",
+                province: "استان",
+                city: "شهر",
+                type: "نوع",
+                status: "وضعیت",
+              }).map(([key, label]) => (
+                <KitSelect
+                  className={filter}
+                  aria-label={label}
+                  key={key}
+                  value={filters[key] ?? ""}
+                  onChange={(e) => {
+                    setters[key]!(e.target.value);
+                    setPage(1);
+                    select([]);
+                  }}
+                >
+                  <option value="">{label}</option>
+                  {[...new Set(initial.map(fields[key]!).filter(Boolean))].map(
+                    (s) => (
+                      <option key={s}>{s}</option>
+                    ),
+                  )}
+                </KitSelect>
+              ))}
+              <Button
+                onClick={() => {
+                  Object.values(setters).forEach((set) => set(""));
+                  setSearch("");
                   setPage(1);
                   select([]);
                 }}
               >
-                <option value="">{label}</option>
-                {[...new Set(initial.map(fields[key]!).filter(Boolean))].map(
-                  (s) => (
-                    <option key={s}>{s}</option>
-                  ),
-                )}
-              </select>
-            ))}
+                پاک کردن فیلترها
+              </Button>
+            </ListTools>
           </div>
           {view === "map" ? (
             <ClubMap clubs={rows} base={root} />

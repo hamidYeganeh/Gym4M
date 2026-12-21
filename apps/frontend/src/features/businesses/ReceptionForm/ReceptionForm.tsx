@@ -1,3 +1,5 @@
+import KitSelect from "@/components/shared/KitSelect";
+import { Controller as SelectController } from "react-hook-form";
 import { useState } from "react";
 import ActionDialog from "../ActionDialog";
 import { useForm } from "react-hook-form";
@@ -27,6 +29,7 @@ export function ReceptionForm({
 }) {
   const {
     register,
+    control: selectControl,
     handleSubmit,
     setValue,
     setError,
@@ -140,15 +143,23 @@ export function ReceptionForm({
           </label>
           {action === "staff" ? (
             <>
-              <select
-                className={filter + " w-full"}
-                aria-label="سطح دسترسی"
-                {...register("level")}
-              >
-                <option value="reception">پذیرش و رزرو حضوری</option>
-                <option value="manager">مدیر باشگاه</option>
-                <option value="remove">حذف دسترسی</option>
-              </select>
+              <SelectController
+                control={selectControl}
+                name={"level"}
+                render={({ field }) => (
+                  <KitSelect
+                    className={filter + " w-full"}
+                    aria-label="سطح دسترسی"
+                    value={String(field.value ?? "")}
+                    onBlur={field.onBlur}
+                    onChange={(e) => field.onChange(e.target.value)}
+                  >
+                    <option value="reception">پذیرش و رزرو حضوری</option>
+                    <option value="manager">مدیر باشگاه</option>
+                    <option value="remove">حذف دسترسی</option>
+                  </KitSelect>
+                )}
+              />
               <div className="space-y-2">
                 {club.members.map((m) => (
                   <div className="flex justify-between" key={m.id}>
@@ -165,28 +176,36 @@ export function ReceptionForm({
               </div>
             </>
           ) : (
-            <select
-              className={filter + " w-full"}
-              aria-label="سانس آزاد"
-              {...register("slot")}
-            >
-              <option value="">انتخاب سانس آزاد</option>
-              {club.slots
-                .filter(
-                  (s) =>
-                    !s.cancelled &&
-                    s.booked < s.capacity &&
-                    Date.parse(s.starts) > Date.parse(club.asOf),
-                )
-                .reverse()
-                .map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {date(s.starts)} •{" "}
-                    {(s.capacity - s.booked).toLocaleString("fa-IR")} نفر •{" "}
-                    {s.price.toLocaleString("fa-IR")} تومان
-                  </option>
-                ))}
-            </select>
+            <SelectController
+              control={selectControl}
+              name={"slot"}
+              render={({ field }) => (
+                <KitSelect
+                  className={filter + " w-full"}
+                  aria-label="سانس آزاد"
+                  value={String(field.value ?? "")}
+                  onBlur={field.onBlur}
+                  onChange={(e) => field.onChange(e.target.value)}
+                >
+                  <option value="">انتخاب سانس آزاد</option>
+                  {club.slots
+                    .filter(
+                      (s) =>
+                        !s.cancelled &&
+                        s.booked < s.capacity &&
+                        Date.parse(s.starts) > Date.parse(club.asOf),
+                    )
+                    .reverse()
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {date(s.starts)} •{" "}
+                        {(s.capacity - s.booked).toLocaleString("fa-IR")} نفر •{" "}
+                        {s.price.toLocaleString("fa-IR")} تومان
+                      </option>
+                    ))}
+                </KitSelect>
+              )}
+            />
           )}
         </>
       )}

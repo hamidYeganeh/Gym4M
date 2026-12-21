@@ -29,6 +29,14 @@ export class AdminCommunity {
   ) {
     return this.engagement.save('admin', r.actor.id, body);
   }
+  @Get('leads') @Header('Cache-Control', 'no-store') leads(
+    @Req() r: SignedRequest,
+  ) {
+    return this.engagement.leads(r.actor.id);
+  }
+  @Post('leads') saveLead(@Req() r: SignedRequest, @Body() body: unknown) {
+    return this.engagement.leads(r.actor.id, body ?? null);
+  }
   constructor(
     private engagement: EngagementService,
     private queries: CommunityQueries,

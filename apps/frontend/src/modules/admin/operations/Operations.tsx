@@ -2,8 +2,13 @@
 import Overview from "../overview/Overview";
 import { useState } from "react";
 import { usePermissions } from "@repo/api/users/users.hooks";
-import { useOperations } from "@repo/api/operations/operations.hooks";
+import { useLogs, useOperations } from "@repo/api/operations/operations.hooks";
 import { SettingsForm } from "./SettingsForm/SettingsForm";
+import {
+  ListTools,
+  useRouteValue,
+  usePagedList,
+} from "@/features/portal/ListTools";
 import Input from "@repo/ui/kit/Input";
 import AdaptiveCard from "@/components/shared/AdaptiveCard";
 import Link from "next/link";
@@ -42,15 +47,18 @@ import {
 } from "react-icons/tb";
 import { sections } from "@/features/portal/navigation";
 const stats = [
-  ["users", TbUsers, "bg-sky-100 text-sky-700", "/users"],
-  ["blocked", TbUserOff, "bg-rose-100 text-rose-700", "/operations/access"],
-  ["pending", TbInbox, "bg-amber-100 text-amber-700", "/users/roles"],
-  ["resources", TbCategory, "bg-violet-100 text-violet-700", "/resources"],
-  ["media", TbPhoto, "bg-emerald-100 text-emerald-700", "/media"],
+  ["users", TbUsers, "bg-info-subtle text-info", "/users"],
+  ["blocked", TbUserOff, "bg-error-subtle text-error", "/operations/access"],
+  ["pending", TbInbox, "bg-warning-subtle text-warning", "/users/roles"],
+  ["resources", TbCategory, "bg-primary-subtle text-primary", "/resources"],
+  ["media", TbPhoto, "bg-success-subtle text-success", "/media"],
 ] as const;
 const actions: Record<string, string> = {
   "user-create": "ایجاد حساب کاربر",
   "user-update": "ویرایش اطلاعات کاربر",
+  seed: "داده اولیه",
+  services_answer: "پاسخ به درخواست",
+  services_ticket: "درخواست پشتیبانی",
   login: "ورود به حساب",
   access: "تغییر دسترسی",
   create: "ایجاد منبع",
@@ -63,14 +71,141 @@ const actions: Record<string, string> = {
   deactivate: "غیرفعال‌سازی",
   "hard-delete": "حذف دائمی",
 };
+function LogViewer() {
+  const [q, find] = useRouteValue<string>("log", "");
+  const [page, setPage] = useState(1);
+  const [key, select] = useState("");
+  const logs = useLogs(q, page);
+  const list = logs.data ?? [];
+  const item = list.find((e) => e.key === key) ?? list[0];
+  return (
+    <AdaptiveCard>
+      <div className="flex items-center flex-wrap gap-3 mb-5">
+        <h4 className="grow">گزارش فعالیت سامانه</h4>
+        <div className="w-full sm:max-w-sm">
+          <Input
+            aria-label="جست‌وجوی لاگ"
+            placeholder="نام کاربر، شناسه، کد عملیات یا جزئیات"
+            value={q}
+            onChange={(e) => {
+              find(e.target.value);
+              setPage(1);
+              select("");
+            }}
+          />
+        </div>
+      </div>
+      {logs.isError ? (
+        <p role="alert">دریافت گزارش ممکن نیست</p>
+      ) : logs.isPending ? (
+        <div className="h-96 animate-pulse bg-gray-400/10" />
+      ) : !item ? (
+        <p>فعالیتی یافت نشد</p>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+          <section className="space-y-5 min-w-0">
+            <span className="bg-primary/10 text-primary px-3 py-1 rounded-lg">
+              #{item.key}
+            </span>
+            <h4>{actions[item.action] ?? item.action}</h4>
+            <dl className="grid sm:grid-cols-2 gap-5">
+              {[
+                ["ثبت‌کننده", item.person || item.actor || "سامانه"],
+                ["زمان ثبت", new Date(item.created_at).toLocaleString("fa-IR")],
+                ["کد عملیات", item.action],
+                ["شناسه مرتبط", item.subject ?? "—"],
+              ].map(([label, v]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs mb-2">{label}</dt>
+                  <dd className="font-bold break-words">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <h5>جزئیات ثبت‌شده</h5>
+            <pre
+              dir="ltr"
+              className="rounded-2xl bg-gray-400/10 p-4 whitespace-pre-wrap break-all"
+            >
+              {JSON.stringify(item.details ?? {}, null, 2)}
+            </pre>
+            {item.details?.caseId != null && (
+              <Link
+                className="block text-primary"
+                href={
+                  "/admin/community/tickets?case=" + String(item.details.caseId)
+                }
+              >
+                مشاهده درخواست
+              </Link>
+            )}
+          </section>
+          <aside>
+            <h5 className="mb-4">
+              خط زمانی · {item.total.toLocaleString("fa-IR")} رویداد
+            </h5>
+            <div className="max-h-[55vh] overflow-auto">
+              {list.map((e) => (
+                <button
+                  key={e.key}
+                  type="button"
+                  aria-pressed={e.key === item.key}
+                  className="flex items-start gap-3 text-start w-full p-3 rounded-xl aria-pressed:bg-primary/10 hover:bg-gray-400/10"
+                  onClick={() => select(e.key)}
+                >
+                  <span className="rounded-full bg-primary-subtle text-primary grid place-items-center size-9 shrink-0">
+                    {e.person?.[0] || "●"}
+                  </span>
+                  <span className="grid gap-1 border-s ps-3">
+                    <b>{e.person || "سامانه"}</b>
+                    <time className="text-xs">
+                      {new Date(e.created_at).toLocaleString("fa-IR")}
+                    </time>
+                    {actions[e.action] ?? e.action}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="flex justify-between items-center mt-4">
+              <Button
+                size="xs"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
+                قبلی
+              </Button>
+              {page.toLocaleString("fa-IR")}
+              <Button
+                size="xs"
+                disabled={page * 20 >= item.total}
+                onClick={() => setPage(page + 1)}
+              >
+                بعدی
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
+    </AdaptiveCard>
+  );
+}
 export default function Operations({ section = "home" }: { section?: string }) {
-  const [q, set] = useState("");
+  const [q, set] = useRouteValue<string>("q", "");
   const can = usePermissions();
   const { overview, panel, save, change } = useOperations(
     q,
     section !== "home" || can("operations"),
   );
   const data = panel.data;
+  const users = usePagedList(
+    data?.users ?? [],
+    (u) => u.firstname + " " + u.lastname,
+    "access",
+  );
+  const events = usePagedList(
+    data?.events ?? [],
+    (e) => String(e.action),
+    "events",
+  );
   const home = section === "home";
   const title = sections("admin")
     .flatMap((g) => g.items)
@@ -122,13 +257,16 @@ export default function Operations({ section = "home" }: { section?: string }) {
       )}
       {section === "access" && data && (
         <AdaptiveCard>
-          <Input
-            prefix={<TbSearch />}
-            placeholder="نام یا موبایل"
-            value={q}
-            onChange={(e) => set(e.target.value)}
-          />
-          {data?.users.map((u) => (
+          <ListTools>
+            <Input
+              prefix={<TbSearch />}
+              placeholder="نام یا موبایل"
+              value={q}
+              onChange={(e) => set(e.target.value)}
+            />
+          </ListTools>
+          {users.controls}
+          {users.data.map((u) => (
             <div
               key={u.id}
               className="flex flex-wrap items-center gap-4 border-b py-5"
@@ -170,7 +308,7 @@ export default function Operations({ section = "home" }: { section?: string }) {
               </div>
               <Button
                 size="sm"
-                className="text-red-500"
+                className="text-error"
                 onClick={() =>
                   confirm("وضعیت حساب تغییر کند؟") &&
                   change.mutate({ id: u.id, body: { blocked: !u.blocked } })
@@ -205,7 +343,8 @@ export default function Operations({ section = "home" }: { section?: string }) {
           ))}
         </div>
       )}
-      {(home || section === "activity") && (
+      {section === "activity" && <LogViewer />}
+      {home && (
         <div className={home ? "grid items-start gap-6 xl:grid-cols-3" : ""}>
           {home && (
             <AdaptiveCard>
@@ -239,7 +378,8 @@ export default function Operations({ section = "home" }: { section?: string }) {
                   </Link>
                 )}
               </div>
-              {data.events.slice(0, home ? 6 : 100).map((e, i) => {
+              {!home && events.controls}
+              {(home ? data.events.slice(0, 6) : events.data).map((e, i) => {
                 const u = data.users.find((x) => x.id === e.actor);
                 return (
                   <div

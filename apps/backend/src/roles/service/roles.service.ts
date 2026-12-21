@@ -49,11 +49,12 @@ export class RolesService {
   }
   async list(query: Record<string, string>) {
     const { page, status, role } = filters(query);
+const order=query.sort==='name'?'name ASC':query.sort==='oldest'?'submitted_at ASC':'submitted_at DESC';
     return (
       await this.db
         .database()
         .query(
-          `SELECT id,name,role,status,submitted_at AS "submittedAt" FROM role_requests WHERE ($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR role=$2) ORDER BY submitted_at DESC,id LIMIT 25 OFFSET $3`,
+          `SELECT id,name,role,status,submitted_at AS "submittedAt" FROM role_requests WHERE ($1::text IS NULL OR status=$1) AND ($2::text IS NULL OR role=$2) ORDER BY ${order},id LIMIT 25 OFFSET $3`,
           [status, role, (page - 1) * 25],
         )
     ).rows;

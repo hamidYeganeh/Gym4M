@@ -15,7 +15,15 @@ export type UserSummary = {
 export type ProfileInput = Pick<
   UserSummary,
   "firstname" | "lastname" | "phoneNumber" | "email" | "city" | "avatarId"
-> & { country: string; address: string; postalCode: string; tags: string[] };
+> & {
+  cityId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  country: string;
+  address: string;
+  postalCode: string;
+  tags: string[];
+};
 export type UserDetails = UserSummary &
   ProfileInput & {
     clubs: { id: string; name: string }[];

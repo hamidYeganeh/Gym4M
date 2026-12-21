@@ -7,10 +7,10 @@ export function useHistory(p: Portal, user: string, k: string, id: string) {
     queryFn: () => api.history(p, k, id),
   });
 }
-export function useImport(p: Portal, k: string) {
+export function useSeed(p: Portal, k: string) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => api.importSheet(p, k, file),
+    mutationFn: () => api.seed(p, k),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["resources", p] }),
   });
 }
@@ -49,5 +49,18 @@ export function useWrite(p: Portal, k: string) {
   return useMutation({
     mutationFn: (v: Mutation) => api.write(p, k, v),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["resources", p] }),
+  });
+}
+
+export function useResourceDetails(
+  p: Portal,
+  user: string,
+  k: string,
+  id: string,
+) {
+  return useQuery({
+    queryKey: ["resources", p, user, k, "detail", id],
+    enabled: !!user,
+    queryFn: () => api.detail(p, k, id),
   });
 }

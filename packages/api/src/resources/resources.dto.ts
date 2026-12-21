@@ -43,6 +43,8 @@ export const categories: Record<string, string> = {
 };
 export type Portal = "admin" | "business";
 export type Resource = {
+  latitude?: number | null;
+  longitude?: number | null;
   id: string;
   owner: string | null;
   name: string;
@@ -75,4 +77,15 @@ export type Mutation = {
     | "delete"
     | "hard-delete";
   body?: object;
+};
+
+export type Related = Pick<Resource, "id" | "owner" | "name" | "isActive"> & {
+  kind: string;
+  createdAt: string;
+};
+export type ResourceDetails = Resource & {
+  createdAt: string;
+  updatedAt: string;
+  parent: Pick<Related, "kind" | "name" | "id"> | null;
+  children: Related[];
 };

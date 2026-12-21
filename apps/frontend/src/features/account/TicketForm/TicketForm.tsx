@@ -1,3 +1,5 @@
+import KitSelect from "@/components/shared/KitSelect";
+import { Controller as SelectController } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTicket } from "@repo/api/account/account.hooks";
@@ -9,6 +11,7 @@ export function TicketForm({ id }: { id: string }) {
   const {
     handleSubmit,
     register,
+    control: selectControl,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema) });
   return (
@@ -18,14 +21,22 @@ export function TicketForm({ id }: { id: string }) {
     >
       <label>
         درخواست
-        <select
-          className="block rounded-lg w-full border border-gray-500/40 p-2 bg-white dark:bg-gray-800"
-          {...register("kind")}
-        >
-          <option value="export">خروجی اطلاعات</option>
-          <option value="correct">اصلاح اطلاعات</option>
-          <option value="delete">حذف حساب</option>
-        </select>
+        <SelectController
+          control={selectControl}
+          name={"kind"}
+          render={({ field }) => (
+            <KitSelect
+              className="block rounded-lg w-full border border-gray-500/40 p-2 bg-white dark:bg-gray-800"
+              value={String(field.value ?? "")}
+              onBlur={field.onBlur}
+              onChange={(e) => field.onChange(e.target.value)}
+            >
+              <option value="export">خروجی اطلاعات</option>
+              <option value="correct">اصلاح اطلاعات</option>
+              <option value="delete">حذف حساب</option>
+            </KitSelect>
+          )}
+        />
         {errors.kind && <small role="alert">{errors.kind?.message}</small>}
       </label>
       <label>

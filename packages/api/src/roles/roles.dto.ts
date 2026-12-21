@@ -20,6 +20,7 @@ export type RoleDetails = RoleRequest & {
   reason: string | null;
 };
 export type RoleFilters = {
+  sort?: string;
   page: number;
   role: RequestedRole | "";
   status: RoleRequest["status"];

@@ -9,6 +9,7 @@ export function defaults(v?: ProfileInput): Fields {
     phoneNumber: v?.phoneNumber.replace("+98", "0") ?? "",
     country: v?.country ?? "ایران",
     address: v?.address ?? "",
+    cityId: v?.cityId ?? null,
     city: v?.city ?? "",
     postalCode: v?.postalCode ?? "",
     tags: v?.tags ?? [],

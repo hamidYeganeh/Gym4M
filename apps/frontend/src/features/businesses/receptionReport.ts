@@ -35,14 +35,14 @@ export function summary(club: Detail) {
   ] as const;
 }
 export function exportBookings(rows: Booking[]) {
-  downloadRows(
+  return downloadRows(
     [
       ["ورزشکار", "سانس", "وضعیت", "مبلغ (تومان)", "ورود"],
       ...rows.map((b) => [
         b.name,
         date(b.starts),
         status(b),
-        String(b.price),
+        b.price,
         b.admitted ? date(b.admitted) : "",
       ]),
     ],

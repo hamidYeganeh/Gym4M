@@ -2,6 +2,11 @@
 import { useState } from "react";
 import Upload from "@repo/ui/kit/Upload";
 import Segment from "@repo/ui/kit/Segment";
+import {
+  ListTools,
+  useRouteValue,
+  usePagedList,
+} from "@/features/portal/ListTools";
 import Input from "@repo/ui/kit/Input";
 import {
   TbLayoutGrid,
@@ -34,11 +39,12 @@ export default function Media({
   const root = "/" + portal + "/media";
   const [error, warn] = useState(false);
   const [layout, mode] = useState("grid");
-  const [term, search] = useState("");
+  const [term, search] = useRouteValue<string>("term", "");
   const visible = list.data?.filter(
     (m) =>
       (!id || m.id === id) && m.name.toLowerCase().includes(term.toLowerCase()),
   );
+  const page = usePagedList(visible ?? [], (m) => m.name, "media");
   function send(files: File[]) {
     if (!files?.length) return;
     const values = Array.from(files);
@@ -97,14 +103,15 @@ export default function Media({
             </div>
           </Upload>
         )}
-        <div className="max-w-sm">
+        <ListTools>
           <Input
             prefix={<TbSearch />}
             placeholder="جست‌وجوی تصویر"
             value={term}
             onChange={(e) => search(e.target.value)}
           />
-        </div>
+        </ListTools>
+        {page.controls}
         {!visible?.length && !list.isPending && !list.isError && (
           <div className="grid justify-items-center gap-3 py-10">
             <TbPhoto size={52} />
@@ -127,7 +134,7 @@ export default function Media({
               : "space-y-3"
           }
         >
-          {visible?.map((m) => (
+          {page.data.map((m) => (
             <article
               className={
                 layout === "grid"
