@@ -1,8 +1,11 @@
 "use client";
+import Records from "@/components/shared/Records";
+import DashboardHeader from "@/features/portal/DashboardHeader";
 import Overview from "../overview/Overview";
 import { useState } from "react";
 import { usePermissions } from "@repo/api/users/users.hooks";
 import { useLogs, useOperations } from "@repo/api/operations/operations.hooks";
+import Drawer from "@repo/ui/kit/Drawer";
 import { SettingsForm } from "./SettingsForm/SettingsForm";
 import {
   ListTools,
@@ -44,7 +47,7 @@ import {
   TbActivity,
   TbShieldCheck,
   TbSearch,
-} from "react-icons/tb";
+} from "@repo/icons";
 import { sections } from "@/features/portal/navigation";
 const stats = [
   ["users", TbUsers, "bg-info-subtle text-info", "/users"],
@@ -102,8 +105,8 @@ function LogViewer() {
       ) : !item ? (
         <p>فعالیتی یافت نشد</p>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-          <section className="space-y-5 min-w-0">
+        <div className="grid gap-6 lg:grid-cols-[minmax(280px,1fr)_minmax(0,1.5fr)]">
+          <section className="space-y-5 min-w-0 rounded-2xl bg-gray-400/5 p-5">
             <span className="bg-primary/10 text-primary px-3 py-1 rounded-lg">
               #{item.key}
             </span>
@@ -122,11 +125,35 @@ function LogViewer() {
               ))}
             </dl>
             <h5>جزئیات ثبت‌شده</h5>
+            {["payload", "response", "error"].map(
+              (key, i) =>
+                item.details?.[key] != null && (
+                  <details key={key} open>
+                    <summary>
+                      {["داده‌های درخواست", "نتیجه ثبت‌شده", "خطا"][i]}
+                    </summary>
+                    <pre
+                      dir="ltr"
+                      className="rounded-xl bg-gray-400/10 p-4 whitespace-pre-wrap break-all"
+                    >
+                      {JSON.stringify(item.details[key], null, 2)}
+                    </pre>
+                  </details>
+                ),
+            )}
             <pre
               dir="ltr"
               className="rounded-2xl bg-gray-400/10 p-4 whitespace-pre-wrap break-all"
             >
-              {JSON.stringify(item.details ?? {}, null, 2)}
+              {JSON.stringify(
+                Object.fromEntries(
+                  Object.entries(item.details ?? {}).filter(
+                    ([key]) => !["payload", "response", "error"].includes(key),
+                  ),
+                ),
+                null,
+                2,
+              )}
             </pre>
             {item.details?.caseId != null && (
               <Link
@@ -139,30 +166,46 @@ function LogViewer() {
               </Link>
             )}
           </section>
-          <aside>
+          <aside className="lg:order-first">
             <h5 className="mb-4">
               خط زمانی · {item.total.toLocaleString("fa-IR")} رویداد
             </h5>
             <div className="max-h-[55vh] overflow-auto">
-              {list.map((e) => (
-                <button
-                  key={e.key}
-                  type="button"
-                  aria-pressed={e.key === item.key}
-                  className="flex items-start gap-3 text-start w-full p-3 rounded-xl aria-pressed:bg-primary/10 hover:bg-gray-400/10"
-                  onClick={() => select(e.key)}
-                >
-                  <span className="rounded-full bg-primary-subtle text-primary grid place-items-center size-9 shrink-0">
-                    {e.person?.[0] || "●"}
-                  </span>
-                  <span className="grid gap-1 border-s ps-3">
-                    <b>{e.person || "سامانه"}</b>
-                    <time className="text-xs">
-                      {new Date(e.created_at).toLocaleString("fa-IR")}
-                    </time>
-                    {actions[e.action] ?? e.action}
-                  </span>
-                </button>
+              {list.map((e, index) => (
+                <div key={e.key}>
+                  {" "}
+                  {(!index ||
+                    new Date(list[index - 1]!.created_at).toLocaleDateString(
+                      "fa-IR",
+                    ) !==
+                      new Date(e.created_at).toLocaleDateString("fa-IR")) && (
+                    <h6 className="py-3 text-xs">
+                      {new Date(e.created_at).toLocaleDateString("fa-IR", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                      })}
+                    </h6>
+                  )}
+                  <button
+                    key={e.key}
+                    type="button"
+                    aria-pressed={e.key === item.key}
+                    className="flex items-start gap-3 text-start w-full p-3 rounded-xl aria-pressed:bg-primary/10 hover:bg-gray-400/10"
+                    onClick={() => select(e.key)}
+                  >
+                    <span className="rounded-full bg-primary-subtle text-primary grid place-items-center size-9 shrink-0">
+                      {e.person?.[0] || "●"}
+                    </span>
+                    <span className="grid gap-1 border-s-2 border-primary/30 ps-3">
+                      <b>{e.person || "سامانه"}</b>
+                      <time className="text-xs">
+                        {new Date(e.created_at).toLocaleString("fa-IR")}
+                      </time>
+                      {actions[e.action] ?? e.action}
+                    </span>
+                  </button>
+                </div>
               ))}
             </div>
             <div className="flex justify-between items-center mt-4">
@@ -206,6 +249,10 @@ export default function Operations({ section = "home" }: { section?: string }) {
     (e) => String(e.action),
     "events",
   );
+  const [settingsOpen, showSettings] = useState(false);
+  const closeSettings = () => {
+    if (!save.isPending) showSettings(false);
+  };
   const home = section === "home";
   const title = sections("admin")
     .flatMap((g) => g.items)
@@ -213,7 +260,7 @@ export default function Operations({ section = "home" }: { section?: string }) {
   return (
     <main className="space-y-6" dir="rtl">
       <div className="flex flex-wrap gap-4 items-center justify-between">
-        <h3>{title ?? "داشبورد مدیریت"}</h3>
+        {home ? <DashboardHeader portal="admin" /> : <h3>{title}</h3>}
         {home ? (
           <Link href="/admin/users/roles">
             <Button variant="solid" icon={<TbInbox />}>
@@ -255,7 +302,7 @@ export default function Operations({ section = "home" }: { section?: string }) {
       {(change.isError || save.isError) && (
         <p role="alert">تغییر ثبت نشد. دسترسی و اطلاعات حساب را بررسی کنید.</p>
       )}
-      {section === "access" && data && (
+      {(section === "access" || section === "roles") && data && (
         <AdaptiveCard>
           <ListTools>
             <Input
@@ -266,63 +313,95 @@ export default function Operations({ section = "home" }: { section?: string }) {
             />
           </ListTools>
           {users.controls}
-          {users.data.map((u) => (
-            <div
-              key={u.id}
-              className="flex flex-wrap items-center gap-4 border-b py-5"
-            >
-              <Avatar shape="circle">{u.firstname?.[0] || "؟"}</Avatar>
-              <Link className="grow" href={"/admin/users/" + u.id}>
-                {u.firstname} {u.lastname} · <bdi>{u.phone_number}</bdi>
-              </Link>
-              <div className="w-48">
-                <Select<{ label: string; value: string }, false>
-                  aria-label="سطح دسترسی"
-                  isDisabled={change.isPending}
-                  options={[
-                    { label: "بدون مدیریت", value: "" },
-                    ...data.profiles.map((p) => ({
-                      label: roles[p.name],
-                      value: p.name,
-                    })),
-                  ]}
-                  value={
-                    u.roles.includes("admin")
-                      ? {
-                          value: u.admin_profile,
-                          label: roles[u.admin_profile],
-                        }
-                      : { label: "بدون مدیریت", value: "" }
-                  }
-                  onChange={(v) => {
-                    if (
-                      v &&
-                      confirm("سطح دسترسی تغییر کند و نشست‌ها بسته شوند؟")
-                    )
-                      change.mutate({
-                        id: u.id,
-                        body: { profile: v.value || null },
-                      });
-                  }}
-                />
-              </div>
-              <Button
-                size="sm"
-                className="text-error"
-                onClick={() =>
-                  confirm("وضعیت حساب تغییر کند؟") &&
-                  change.mutate({ id: u.id, body: { blocked: !u.blocked } })
-                }
-              >
-                {u.blocked ? "رفع مسدودی" : "مسدود کردن"}
-              </Button>
-            </div>
-          ))}
+          <Records
+            rows={users.data}
+            fields={[
+              [
+                "کاربر",
+                (u) => (
+                  <Link className="grow" href={"/admin/users/" + u.id}>
+                    {u.firstname} {u.lastname} · <bdi>{u.phone_number}</bdi>
+                  </Link>
+                ),
+              ],
+              [
+                "سطح دسترسی",
+                (u) => (
+                  <div className="w-56">
+                    <Select<{ label: string; value: string }, false>
+                      menuPortalTarget={document.body}
+                      menuPosition="fixed"
+                      aria-label="سطح دسترسی"
+                      isDisabled={change.isPending}
+                      options={[
+                        { label: "بدون مدیریت", value: "" },
+                        ...data.profiles.map((p) => ({
+                          label: roles[p.name],
+                          value: p.name,
+                        })),
+                      ]}
+                      value={
+                        u.roles.includes("admin")
+                          ? {
+                              value: u.admin_profile,
+                              label: roles[u.admin_profile],
+                            }
+                          : { label: "بدون مدیریت", value: "" }
+                      }
+                      onChange={(v) => {
+                        if (
+                          v &&
+                          confirm("سطح دسترسی تغییر کند و نشست‌ها بسته شوند؟")
+                        )
+                          change.mutate({
+                            id: u.id,
+                            body: { profile: v.value || null },
+                          });
+                      }}
+                    />
+                  </div>
+                ),
+              ],
+              [
+                "وضعیت",
+                (u) => (
+                  <Button
+                    size="sm"
+                    className="text-error"
+                    onClick={() =>
+                      confirm("وضعیت حساب تغییر کند؟") &&
+                      change.mutate({ id: u.id, body: { blocked: !u.blocked } })
+                    }
+                  >
+                    {u.blocked ? "رفع مسدودی" : "مسدود کردن"}
+                  </Button>
+                ),
+              ],
+            ]}
+          />
         </AdaptiveCard>
       )}
       {section === "settings" && data && (
         <AdaptiveCard>
-          <SettingsForm settings={data.settings} save={(v) => save.mutate(v)} />
+          <h5>{data.settings.site_name}</h5>
+          <p className="my-3">{data.settings.support_email}</p>
+          <Button onClick={() => showSettings(true)}>ویرایش تنظیمات</Button>
+          <Drawer
+            placement="right"
+            width="min(480px,100vw)"
+            title="تنظیمات سامانه"
+            isOpen={settingsOpen}
+            onClose={closeSettings}
+            onRequestClose={closeSettings}
+          >
+            {save.isError && <p role="alert">ذخیره انجام نشد.</p>}
+            <SettingsForm
+              settings={data.settings}
+              save={(v) =>
+                save.mutate(v, { onSuccess: () => showSettings(false) })
+              }
+            />
+          </Drawer>
           {save.isSuccess && "ذخیره شد"}
         </AdaptiveCard>
       )}
@@ -332,9 +411,9 @@ export default function Operations({ section = "home" }: { section?: string }) {
             <AdaptiveCard key={p.name}>
               <h5 className="flex gap-3 mb-5 items-center">
                 <TbShieldCheck className="text-primary" />
-                {roles[p.name]}
+                {roles[p.name] ?? p.name}
               </h5>
-              <div className="flex gap-2 flex-wrap">
+              <div className="border-t pt-4 flex gap-2 flex-wrap">
                 {p.permissions.map((k) => (
                   <Tag key={k}>{k === "*" ? "همه مجوزها" : k}</Tag>
                 ))}

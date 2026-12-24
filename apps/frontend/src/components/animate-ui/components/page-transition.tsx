@@ -7,6 +7,8 @@ import { AnimateView } from "motion/react-animate-view";
 
 import {
   blur,
+  transition,
+  useTempoTransition,
   ease,
   useShouldReduceMotion,
 } from "@animate-ui/react/utils/motion";
@@ -136,22 +138,25 @@ function morphRadius(name: string, from: string | undefined, to: string) {
 
 const middle = ({ top, bottom }: Frame) => `50% ${(top + bottom) / 2}px`;
 
+const fadeFrames = () => ({
+  enter: {
+    opacity: [0, 1],
+    filter: [blur.panel, "blur(0px)"],
+    transition: { duration: 0.3, ease: ease.out },
+  },
+  exit: {
+    opacity: [1, 0],
+    filter: ["blur(0px)", blur.panel],
+    transition: { duration: 0.15, ease: ease.leave },
+  },
+});
+
 const EFFECTS: Record<
   Effect,
   (back: boolean, enter: Frame, exit: Frame) => EffectAnimation
 > = {
-  fade: () => ({
-    enter: {
-      opacity: [0, 1],
-      filter: [blur.panel, "blur(0px)"],
-      transition: { duration: 0.3, ease: ease.out },
-    },
-    exit: {
-      opacity: [1, 0],
-      filter: ["blur(0px)", blur.panel],
-      transition: { duration: 0.15, ease: ease.leave },
-    },
-  }),
+  fade: fadeFrames,
+
   slide: (back) => {
     const from = back ? -SLIDE : SLIDE;
     return {
@@ -377,6 +382,7 @@ function PageTransition({
   const pathname = usePathname();
   const key = pageKey ?? pathname;
   const reduce = useShouldReduceMotion();
+  const slideTiming = useTempoTransition(transition.menu);
   const localRef = React.useRef<HTMLDivElement>(null);
   React.useImperativeHandle(ref, () => localRef.current as HTMLDivElement);
   const styleRef = React.useRef<HTMLStyleElement>(null);
@@ -423,12 +429,25 @@ function PageTransition({
     markRoot();
     refreshStyle();
     const named = types.find((type): type is Effect => type in EFFECTS);
-    const enter = frameOf(localRef.current!, pointRef.current);
-    return EFFECTS[reduce ? "fade" : (named ?? effectRef.current)](
+    const enter = localRef.current
+      ? frameOf(localRef.current, pointRef.current)
+      : exitRef.current;
+    const selected = named ?? effectRef.current;
+    if (!enter) return fadeFrames();
+    const frames = EFFECTS[reduce ? "fade" : selected](
       types.includes("nav-back"),
       enter,
       exitRef.current ?? enter,
     );
+    if (selected === "slide" || reduce) {
+      frames.enter.transition = slideTiming;
+      frames.exit.transition = slideTiming;
+      if (reduce) {
+        delete frames.enter.filter;
+        delete frames.exit.filter;
+      }
+    }
+    return frames;
   };
 
   return (

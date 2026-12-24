@@ -1,8 +1,14 @@
+import RouteMotion from "@/components/RouteMotion";
 import { ThemeProvider } from "next-themes";
 import { ApiProvider } from "@repo/api/provider";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+
 const iranSans = localFont({
   variable: "--font-iransans",
   display: "swap",
@@ -34,7 +40,7 @@ export default function RootLayout({
       lang="fa"
       dir="rtl"
       suppressHydrationWarning
-      className={`${iranSans.variable} h-full antialiased`}
+      className={cn("h-full", "antialiased", iranSans.variable, "font-sans", geist.variable)}
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider
@@ -43,7 +49,9 @@ export default function RootLayout({
           enableSystem={false}
           storageKey="gym4me-theme"
         >
-          <ApiProvider>{children}</ApiProvider>
+          <ApiProvider>
+            <RouteMotion>{children}</RouteMotion>
+          </ApiProvider>
         </ThemeProvider>
       </body>
     </html>

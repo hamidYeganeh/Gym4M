@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { LuArrowLeft, LuDumbbell, LuShieldCheck } from "react-icons/lu";
+import { LuArrowLeft, LuDumbbell, LuShieldCheck } from "@repo/icons";
 
 const portals = [
   { role: "business", title: "کسب‌وکار", icon: LuDumbbell },

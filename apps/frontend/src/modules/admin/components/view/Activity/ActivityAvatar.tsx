@@ -3,7 +3,7 @@ import Avatar from '@repo/ui/kit/Avatar'
 import acronym from '@/utils/acronym'
 import classNames from '@/utils/classNames'
 import useRandomBgColor from '@/hooks/useRandomBgColor'
-import { TbUser, TbTag, TbFileText, TbTicket, TbRefresh } from 'react-icons/tb'
+import { TbUser, TbTag, TbFileText, TbTicket, TbRefresh } from "@repo/icons"
 import {
     ADD_TAGS_TO_TICKET,
     ADD_FILES_TO_TICKET,

@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,12 +22,12 @@ export function OfferForm(props: FormProps) {
     >
       <label className="min-w-0">
         کد انگلیسی
-        <input className={inputClass} type="text" {...register("code")} />
+        <Input className={inputClass} type="text" {...register("code")} />
         <span className="block text-red-500">{errors.code?.message}</span>
       </label>
       <label className="min-w-0">
         درصد تخفیف
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("percent", { valueAsNumber: true })}
@@ -35,7 +36,7 @@ export function OfferForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         اعتبار (روز)
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("days", { valueAsNumber: true })}

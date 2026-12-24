@@ -26,6 +26,8 @@ export const kinds = new Set([
   'admissions/age-groups',
   'admissions/requirements',
   'admissions/documents',
+  'admissions/business-documents',
+  'coaching/coach-documents',
   'admissions/restrictions',
   'booking/models',
   'booking/session-types',

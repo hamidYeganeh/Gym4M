@@ -25,7 +25,11 @@ export type Page = {
   page: number;
   pageSize: number;
 };
-export type AvailableSlot = Timing & { id: string; available: number };
+export type AvailableSlot = Timing & {
+  trainer?: { id: string; name: string } | null;
+  id: string;
+  available: number;
+};
 export type Reservation = {
   club: string;
   cutoff: number;
@@ -47,3 +51,19 @@ export type BookingInput = {
   code?: string;
   membership?: string;
 };
+
+export type CoachOption = {
+  name: string;
+  club: string;
+  title: string;
+  cover: string | null;
+} & (
+  | { id: null }
+  | {
+      id: string;
+      starts: string;
+      ends: string;
+      capacity: number;
+      price: number;
+    }
+);

@@ -101,7 +101,7 @@ export const admin = z.discriminatedUnion('action', [
     id,
     status: z.enum(['pending', 'approved', 'rejected']),
   }),
-  z.strictObject({ action: z.literal('campaign'), ...discount }),
+  z.strictObject({ action: z.literal('campaign'), club:id.optional(), ...discount }),
   z.strictObject({ action: z.literal('disable'), id }),
   z.strictObject({ action: z.literal('answer'), id, body }),
   z.strictObject({ action: z.literal('moderate'), id, hidden: z.boolean() }),

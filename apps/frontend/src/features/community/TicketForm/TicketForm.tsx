@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import KitSelect from "@/components/shared/KitSelect";
 import { Controller as SelectController } from "react-hook-form";
 import { useForm } from "react-hook-form";
@@ -47,7 +48,7 @@ export function TicketForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         متن
-        <textarea className={inputClass} {...register("body")} />
+        <Input textArea className={inputClass} {...register("body")} />
         <span className="block text-red-500">{errors.body?.message}</span>
       </label>
     </FormShell>

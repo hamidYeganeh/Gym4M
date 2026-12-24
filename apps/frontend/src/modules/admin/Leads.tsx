@@ -1,5 +1,11 @@
 "use client";
+import Records from "@/components/shared/Records";
 import { useState } from "react";
+import DatePicker from "react-multi-date-picker";
+import arabic from "react-date-object/calendars/arabic";
+import arabicFa from "react-date-object/locales/arabic_fa";
+import gregorian from "react-date-object/calendars/gregorian";
+import gregorianEn from "react-date-object/locales/gregorian_en";
 import { useForm, Controller } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -120,7 +126,8 @@ export default function Leads() {
               ],
             ]}
           />
-          <Insights compare
+          <Insights
+            compare
             title="فعالیت فروش"
             series={["ثبت و پیگیری", "عقد قرارداد"]}
             points={leads.flatMap((r) =>
@@ -228,34 +235,48 @@ export default function Leads() {
           </KitSelect>
         </div>
         {controls}
-        {view.isPending
-          ? "در حال دریافت…"
-          : view.isError
-            ? "دریافت سرنخ‌ها ممکن نیست"
-            : !data.length
-              ? "سرنخی پیدا نشد"
-              : data.map((r) => (
+        {view.isPending ? (
+          "در حال دریافت…"
+        ) : view.isError ? (
+          "دریافت سرنخ‌ها ممکن نیست"
+        ) : !data.length ? (
+          "سرنخی پیدا نشد"
+        ) : (
+          <Records
+            rows={data}
+            fields={[
+              [
+                "نام",
+                (r) => (
                   <button
-                    key={r.id}
-                    className="w-full text-start border-b py-4 grid sm:grid-cols-4 gap-3 hover:text-primary"
+                    className="font-bold text-primary"
                     onClick={() => open(r)}
                   >
-                    <b>
-                      {r.details.name}
-                      <small className="block" dir="ltr">
-                        {r.details.phone}
-                      </small>
-                    </b>
-                    <span>{stages[r.details.stage]}</span>
-                    <span>{r.details.next}</span>
-                    <span>
-                      {r.details.due
-                        ? new Date(r.details.due).toLocaleDateString("fa-IR")
-                        : "بدون تاریخ"}{" "}
-                      · ویرایش
-                    </span>
+                    {r.details.name}
                   </button>
-                ))}
+                ),
+              ],
+              ["تلفن", (r) => <bdi dir="ltr">{r.details.phone}</bdi>],
+              ["مرحله", (r) => stages[r.details.stage]],
+              ["اقدام بعدی", (r) => r.details.next],
+              [
+                "تاریخ پیگیری",
+                (r) =>
+                  r.details.due
+                    ? new Date(r.details.due).toLocaleDateString("fa-IR")
+                    : "بدون تاریخ",
+              ],
+              [
+                "",
+                (r) => (
+                  <Button size="sm" onClick={() => open(r)}>
+                    ویرایش
+                  </Button>
+                ),
+              ],
+            ]}
+          />
+        )}
       </Card>
       <Drawer
         width="min(500px,100vw)"
@@ -300,7 +321,30 @@ export default function Leads() {
           </label>
           <label>
             تاریخ پیگیری
-            <Input type="date" {...register("due")} />
+            <Controller
+              name="due"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  calendar={arabic}
+                  locale={arabicFa}
+                  value={
+                    field.value ? new Date(field.value + "T12:00:00") : null
+                  }
+                  onChange={(date) =>
+                    field.onChange(
+                      date
+                        ?.convert(gregorian, gregorianEn)
+                        .format("YYYY-MM-DD") ?? "",
+                    )
+                  }
+                  containerClassName="w-full"
+                  inputClass="input input-md w-full"
+                  format="YYYY/MM/DD"
+                  calendarPosition="bottom-right"
+                />
+              )}
+            />
           </label>
           <label>
             شماره و شرایط قرارداد

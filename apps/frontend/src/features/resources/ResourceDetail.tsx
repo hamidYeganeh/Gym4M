@@ -1,4 +1,6 @@
 "use client";
+import Records from "@/components/shared/Records";
+import { Icon, isIconName } from "@repo/icons";
 import Geography from "@/modules/admin/overview/Geography";
 import { useState } from "react";
 import Link from "next/link";
@@ -21,16 +23,7 @@ import { mediaUrl } from "@repo/api/media/media.endpoints";
 import { useRouteValue } from "../portal/ListTools";
 import { Metrics, Insights, localDay } from "../portal/Insights";
 import { day } from "../engagement/labels";
-const actions: Record<string, string> = {
-  seed: "داده اولیه",
-  create: "ایجاد",
-  update: "ویرایش",
-  activate: "فعال‌سازی",
-  deactivate: "غیرفعال‌سازی",
-  restore: "بازیابی",
-  delete: "انتقال به زباله‌دان",
-  legacy: "انتقال سوابق",
-};
+import { actions } from "./actions";
 function Toggle({
   portal,
   row,
@@ -42,7 +35,8 @@ function Toggle({
   return (
     <>
       <Switcher
-        checked={row.isActive}
+        checked={write.isPending ? !row.isActive : row.isActive}
+        isLoading={write.isPending}
         aria-label={"وضعیت " + row.name}
         disabled={write.isPending || (portal === "business" && !row.owner)}
         onChange={() =>
@@ -104,6 +98,9 @@ export default function ResourceDetail({
   return (
     <main className="space-y-5 min-w-0">
       <header className="flex flex-wrap gap-4 items-center">
+        {!r.imageId && isIconName(r.iconName) && (
+          <Icon name={r.iconName} size={36} />
+        )}
         {r.imageId && (
           <img
             className="size-16 rounded-xl object-cover"
@@ -126,6 +123,17 @@ export default function ResourceDetail({
           )}
           <h3>{r.name}</h3>
           {r.description}
+          {kind.startsWith("locations/") && (
+            <p className="text-sm mt-2">
+              {r.latitude != null && r.longitude != null ? (
+                <bdi dir="ltr">
+                  {r.latitude}, {r.longitude}
+                </bdi>
+              ) : (
+                "مختصات ثبت نشده"
+              )}
+            </p>
+          )}
         </div>
         {!r.deletedAt && <Toggle portal={portal} row={{ ...r, kind }} />}
         <span>
@@ -169,91 +177,98 @@ export default function ResourceDetail({
           />
         )
       )}
-      <Card>
-        <div className="flex flex-wrap gap-3 items-center mb-4">
-          <h5 className="grow">
-            {kind === "locations/province" ? "شهرهای استان" : "زیرمجموعه‌ها"}
-          </h5>
-          <div>
-            <Input
-              placeholder="جست‌وجوی نام"
-              value={q}
-              onChange={(e) => {
-                find(e.target.value);
+      {rows.length > 0 && (
+        <Card>
+          <div className="flex flex-wrap gap-3 items-center mb-4">
+            <h5 className="grow">
+              {kind === "locations/province" ? "شهرهای استان" : "زیرمجموعه‌ها"}
+            </h5>
+            <div>
+              <Input
+                placeholder="جست‌وجوی نام"
+                value={q}
+                onChange={(e) => {
+                  find(e.target.value);
+                  set(1);
+                }}
+              />
+            </div>
+          </div>
+          <div dir="rtl" className="resources-table related-resources">
+            <DataTable<Related>
+              selectable
+              canSelect={(r) => portal !== "business" || !!r.owner}
+              data={filtered.slice((current - 1) * size, current * size)}
+              noData={!filtered.length}
+              pagingData={{
+                pageIndex: current,
+                pageSize: size,
+                total: filtered.length,
+              }}
+              onSelectChange={(v) => {
+                resize(v);
                 set(1);
               }}
+              onPaginationChange={set}
+              onSort={(v) =>
+                order({ key: String(v.key), order: v.order || "asc" })
+              }
+              columns={[
+                {
+                  id: "toggle",
+                  header: "",
+                  enableSorting: false,
+                  cell: ({ row }) => (
+                    <Toggle portal={portal} row={row.original} />
+                  ),
+                },
+                {
+                  header: "نام",
+                  accessorKey: "name",
+                  cell: ({ row: { original: c } }) => (
+                    <Link
+                      className="font-bold hover:text-primary"
+                      href={base + c.kind + "/" + c.id}
+                    >
+                      {c.name}
+                    </Link>
+                  ),
+                },
+                {
+                  header: "نوع",
+                  accessorKey: "kind",
+                  cell: ({ row }) =>
+                    categories[row.original.kind]?.split("/").pop(),
+                },
+                {
+                  header: "وضعیت",
+                  accessorKey: "isActive",
+                  cell: ({ row }) => (
+                    <span
+                      className={
+                        row.original.isActive
+                          ? "text-emerald-500"
+                          : "opacity-70"
+                      }
+                    >
+                      {row.original.isActive ? "فعال" : "غیرفعال"}
+                    </span>
+                  ),
+                },
+              ]}
             />
           </div>
-        </div>
-        <div className="resources-table">
-          <DataTable<Related>
-            data={filtered.slice((current - 1) * size, current * size)}
-            noData={!filtered.length}
-            pagingData={{
-              pageIndex: current,
-              pageSize: size,
-              total: filtered.length,
-            }}
-            onSelectChange={(v) => {
-              resize(v);
-              set(1);
-            }}
-            onPaginationChange={set}
-            onSort={(v) =>
-              order({ key: String(v.key), order: v.order || "asc" })
-            }
-            columns={[
-              {
-                id: "toggle",
-                header: "",
-                enableSorting: false,
-                cell: ({ row }) => (
-                  <Toggle portal={portal} row={row.original} />
-                ),
-              },
-              {
-                header: "نام",
-                accessorKey: "name",
-                cell: ({ row: { original: c } }) => (
-                  <Link
-                    className="font-bold hover:text-primary"
-                    href={base + c.kind + "/" + c.id}
-                  >
-                    {c.name}
-                  </Link>
-                ),
-              },
-              {
-                header: "نوع",
-                accessorKey: "kind",
-                cell: ({ row }) =>
-                  categories[row.original.kind]?.split("/").pop(),
-              },
-              {
-                header: "وضعیت",
-                accessorKey: "isActive",
-                cell: ({ row }) => (
-                  <span
-                    className={
-                      row.original.isActive ? "text-emerald-500" : "opacity-70"
-                    }
-                  >
-                    {row.original.isActive ? "فعال" : "غیرفعال"}
-                  </span>
-                ),
-              },
-            ]}
-          />
-        </div>
-      </Card>
+        </Card>
+      )}
       <Card>
         <h5>آخرین فعالیت‌ها</h5>
-        {events.slice(0, 8).map((e, i) => (
-          <div className="flex justify-between border-b py-3" key={i}>
-            <b>{actions[e.action] ?? e.action}</b>
-            {new Date(e.created_at).toLocaleString("fa-IR")}
-          </div>
-        ))}
+        <Records
+          rows={events.slice(0, 8)}
+          fields={[
+            ["رویداد", (e) => actions[e.action] ?? e.action],
+            ["زمان", (e) => new Date(e.created_at).toLocaleString("fa-IR")],
+          ]}
+        />
         <p className="mt-3">تاریخ ثبت · {day(r.createdAt)}</p>
       </Card>
     </main>

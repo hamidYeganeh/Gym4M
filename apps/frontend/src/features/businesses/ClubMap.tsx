@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Club } from "@repo/api/businesses/businesses.dto";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -140,8 +141,8 @@ export default function ClubMap({
       )}
       <div
         className={
-          clubs?.some((c) => c.coaches?.length)
-            ? "grid gap-4 lg:grid-cols-[1fr_260px]"
+          !!clubs?.length && !!base
+            ? "venue-map grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]"
             : ""
         }
       >
@@ -150,18 +151,22 @@ export default function ClubMap({
           className="h-96 rounded-2xl overflow-hidden"
           ref={container}
         />{" "}
-        {clubs?.some((c) => c.coaches?.length) && (
+        {!!clubs?.length && !!base && (
           <aside className="max-h-96 overflow-auto space-y-3">
             {clubs.map((c) => (
-              <a
+              <Link
                 key={c.id}
                 href={base + "/" + c.id}
                 className="block rounded-xl border p-3"
               >
                 <strong>{c.profile.name}</strong>
-                <p>{c.profile.city}</p>
+                <p>
+                  {[c.profile.city, c.profile.district, c.profile.neighborhood]
+                    .filter(Boolean)
+                    .join("، ")}
+                </p>
                 <small>{c.coaches?.join("، ")}</small>
-              </a>
+              </Link>
             ))}
           </aside>
         )}

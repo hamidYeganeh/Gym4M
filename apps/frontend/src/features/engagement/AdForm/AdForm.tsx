@@ -1,3 +1,4 @@
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass } from "../../community/FormShell";
@@ -19,11 +20,11 @@ export function AdForm({ club, busy, save, clubName }: Props) {
     >
       <label className="sm:col-span-2">
         عنوان آگهی
-        <input maxLength={64} className={inputClass} {...register("title")} />
+        <Input maxLength={64} className={inputClass} {...register("title")} />
       </label>
       <label className="sm:col-span-2">
         متن آگهی
-        <textarea
+        <Input textArea
           maxLength={180}
           className={inputClass}
           {...register("copy")}
@@ -31,7 +32,7 @@ export function AdForm({ club, busy, save, clubName }: Props) {
       </label>
       <label>
         شروع نمایش
-        <input
+        <Input
           className={inputClass}
           type="datetime-local"
           {...register("starts")}
@@ -39,7 +40,7 @@ export function AdForm({ club, busy, save, clubName }: Props) {
       </label>
       <label>
         پایان نمایش
-        <input
+        <Input
           className={inputClass}
           type="datetime-local"
           {...register("ends")}

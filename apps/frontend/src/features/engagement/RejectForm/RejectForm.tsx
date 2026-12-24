@@ -1,3 +1,4 @@
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass } from "../../community/FormShell";
@@ -18,7 +19,7 @@ export function RejectForm({ club, busy, save, id }: Props) {
     >
       <label>
         دلیل رد آگهی
-        <input className={inputClass} maxLength={180} {...register("reason")} />
+        <Input className={inputClass} maxLength={180} {...register("reason")} />
       </label>
       {Object.values(errors).map((e, i) => (
         <span className="text-red-500" key={i} role="alert">

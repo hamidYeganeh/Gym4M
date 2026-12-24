@@ -53,7 +53,7 @@ export class ClubsService {
  (SELECT json_build_object('capacity',coalesce(sum(s.capacity),0),'used',coalesce(sum(n.used),0),'admitted',coalesce(sum(n.admitted),0))
  FROM club_slots s CROSS JOIN LATERAL (
  SELECT count(*) AS used,count(b.admitted_at) AS admitted FROM club_bookings b WHERE b.slot=s.id AND NOT b.cancelled AND (b.hold_until IS NULL OR b.hold_until>now())
- ) n WHERE s.club=c.id AND NOT s.cancelled AND (s.starts AT TIME ZONE 'Asia/Tehran')::date=(now() AT TIME ZONE 'Asia/Tehran')::date) AS today,c.profile-'documents' AS profile,concat_ws(' ',u.firstname,u.lastname) AS "ownerName",
+ ) n WHERE s.club=c.id AND NOT s.cancelled AND (s.starts AT TIME ZONE 'Asia/Tehran')::date=(now() AT TIME ZONE 'Asia/Tehran')::date) AS today,c.profile-'documents'-'documentFiles' AS profile,concat_ws(' ',u.firstname,u.lastname) AS "ownerName",
  (SELECT count(*)::int FROM club_slots s WHERE s.club=c.id AND NOT cancelled AND starts>now()) AS slots,
  (SELECT count(*)::int FROM club_slots s JOIN current_bookings b ON b.slot=s.id WHERE s.club=c.id AND NOT s.cancelled AND NOT b.cancelled) AS bookings
  FROM clubs c JOIN auth_users u ON u.id=c.owner WHERE ${scope} ORDER BY c.updated_at DESC`,
@@ -112,7 +112,10 @@ export class ClubsService {
       a.admin ||
       club.owner === a.id ||
       members.some((m) => m.id === a.id && !m.reception);
-    if (!canManage) club.profile.documents = [];
+    if (!canManage) {
+      club.profile.documents = [];
+      delete club.profile.documentFiles;
+    }
     return {
       ...club,
       asOf: new Date(),
@@ -205,6 +208,15 @@ export class ClubsService {
           ? a.id
           : (old?.owner ?? a.id);
       if (!owner) throw new BadRequestException();
+      const branches = v.profile.branchIds ?? [];
+      if (branches.length) {
+        const valid = await c.query(
+          "SELECT id FROM clubs WHERE owner=$1 AND id=ANY($2::uuid[]) AND status<>'trash' FOR SHARE",
+          [owner, branches],
+        );
+        if (valid.rowCount !== branches.length || (id && branches.includes(id)))
+          throw new BadRequestException();
+      }
       const people = [...new Set([owner, ...(v.managers ?? [])])];
       if (
         (
@@ -213,6 +225,12 @@ export class ClubsService {
             [people],
           )
         ).rowCount !== people.length
+      )
+        throw new BadRequestException();
+      const files = Object.values(v.profile.documentFiles ?? {});
+      if (
+        files.some((file) => !v.profile.documents.includes(file)) ||
+        new Set(files).size !== files.length
       )
         throw new BadRequestException();
       await this.validate(c, v.profile, a, old?.profile);
@@ -264,6 +282,17 @@ export class ClubsService {
       if (!allowed.includes(club.status) || version !== club.version)
         throw new ConflictException();
       const p = club.profile;
+      if (action === 'submit' || action === 'approve') {
+        const required = await c.query(
+          "SELECT id FROM resources WHERE kind='admissions/business-documents' AND owner IS NULL AND active AND deleted_at IS NULL",
+        );
+        if (
+          required.rows.some(
+            ({ id }) => !p.documents.includes(p.documentFiles?.[id] ?? ''),
+          )
+        )
+          throw new BadRequestException();
+      }
       if (
         action === 'submit' &&
         (!p.phone ||

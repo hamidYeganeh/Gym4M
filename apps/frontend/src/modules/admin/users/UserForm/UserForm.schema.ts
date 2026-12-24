@@ -15,6 +15,7 @@ export const schema = z.object({
     (v) => !v || z.email().safeParse(v).success,
     "ایمیل معتبر وارد کنید",
   ),
+  latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable(),
   cityId: z.string().nullable(),
   city: text(100),
   country: text(100),

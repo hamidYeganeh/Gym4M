@@ -13,6 +13,15 @@ export type RoleRequest = {
   status: "pending" | RoleDecisionPayload["status"];
 };
 export type RoleDetails = RoleRequest & {
+  applications?:
+    | {
+        businessName: string;
+        city: string;
+        ownerName: string;
+        description: string;
+        createdAt: string;
+      }[]
+    | null;
   phoneNumber: string;
   description: string;
   decidedAt: string | null;

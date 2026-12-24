@@ -1,7 +1,8 @@
 "use client";
 import KitSelect from "@/components/shared/KitSelect";
 import { StatementCheck } from "./StatementCheck";
-import Dialog from "@repo/ui/kit/Dialog";
+import Drawer from "@repo/ui/kit/Drawer";
+
 import {
   ListTools,
   useRouteValue,
@@ -10,7 +11,6 @@ import {
 import { net, fee, earned, exportLedger } from "./financialReport";
 import ReceiptForm from "./ReceiptForm/ReceiptForm";
 import Input from "@repo/ui/kit/Input";
-import { TbDownload } from "react-icons/tb";
 import { useState } from "react";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
@@ -70,7 +70,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
       cell: ({ row }) =>
         ({
           bank: "سامان آزمایشی",
-          wallet: "کیف پول",
+          wallet: "پرداخت داخلی پیشین",
           zarinpal: "زرین‌پال",
           "zarinpal-test": "زرین‌پال آزمایشی",
         })[row.original.channel] ?? "—",
@@ -131,6 +131,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
                 <p>درخواست زرین‌پال • {r.refundCode ?? "تطبیق لازم است"}</p>
               ) : (
                 <Button
+                  loading={refund.isPending && refund.variables === r.id}
                   disabled={refund.isPending}
                   onClick={() => {
                     if (
@@ -162,6 +163,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
           !r.requested ? (
           <Button
             size="sm"
+            loading={payout.isPending && payout.variables === r.id}
             disabled={payout.isPending}
             onClick={() => payout.mutate(r.id)}
           >
@@ -173,7 +175,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
   return (
     <main className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3>کیف پول و تسویه</h3>
+        <h3>پرداخت و تسویه</h3>
         <ListTools disabled={!rows.length} download={() => exportLedger(rows)}>
           <div className="flex flex-wrap gap-4 items-end">
             <label>
@@ -271,9 +273,8 @@ export default function Ledger({ portal }: { portal: Portal }) {
         دفتر تراکنش‌ها • مبالغ به تومان • تسویه و بازپرداخت با ثبت رسید توسط
         مسئول مالی
       </p>
-      <Card>
-        {" "}
-        <p className="mt-4">
+      <Card className="sales-total">
+        <p>
           فروش موفق آنلاین در نتایج فعلی •{" "}
           {rows.filter(earned).length.toLocaleString("fa-IR")} پرداخت
         </p>
@@ -287,7 +288,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
             : "—"}
         </h4>
       </Card>
-      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="ledger-grid grid grid-cols-2 xl:grid-cols-4 gap-3">
         <Card>
           <span>کمیسیون پرداخت‌های موفق</span>
           <h4 className="mt-4">
@@ -321,7 +322,10 @@ export default function Ledger({ portal }: { portal: Portal }) {
       </div>
       {portal === "admin" && list.data && <StatementCheck rows={rows} />}
       {entry && (
-        <Dialog
+        <Drawer
+          placement="right"
+          width="min(540px,100vw)"
+          title="بررسی رسید"
           isOpen
           onRequestClose={() => edit(null)}
           onClose={() => edit(null)}
@@ -333,7 +337,7 @@ export default function Ledger({ portal }: { portal: Portal }) {
             busy={reconcile.isPending}
             save={(v) => reconcile.mutate(v, { onSuccess: () => edit(null) })}
           />
-        </Dialog>
+        </Drawer>
       )}
       {refund.isError && (
         <p role="alert">

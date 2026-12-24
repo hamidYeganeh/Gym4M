@@ -12,7 +12,7 @@ import {
   createAmPmHandler,
   createTimeHandler,
 } from "./utils";
-import { HiOutlineClock } from "react-icons/hi";
+import { HiOutlineClock } from "@repo/icons";
 import type { CommonProps, TypeAttributes } from "../@types/common";
 import type { ReactNode, RefObject, Ref } from "react";
 

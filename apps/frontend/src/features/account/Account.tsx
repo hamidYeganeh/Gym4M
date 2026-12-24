@@ -134,7 +134,7 @@ function Dashboard({ id, phoneNumber }: { id: string; phoneNumber: string }) {
 export default function Account() {
   const session = useSession("account");
   return (
-    <main className="mx-auto w-full max-w-xl p-6 space-y-5">
+    <main className="account-space mx-auto w-full max-w-xl p-6 space-y-5">
       <Link href="/" className="font-bold text-primary">
         جیم‌فورمی
       </Link>

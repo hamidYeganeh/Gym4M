@@ -6,7 +6,7 @@ import AsyncSelect from "react-select/async";
 import { useConfig } from "../ConfigProvider";
 import { useForm, useFormItem } from "../Form/context";
 import { useInputGroup } from "../InputGroup/context";
-import { HiChevronDown, HiX } from "react-icons/hi";
+import { HiChevronDown, HiX } from "@repo/icons";
 import DefaultOption from "./Option";
 import Spinner from "../Spinner/Spinner";
 import { CONTROL_SIZES } from "../utils/constants";

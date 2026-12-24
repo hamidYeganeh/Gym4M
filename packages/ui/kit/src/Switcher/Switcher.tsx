@@ -102,25 +102,17 @@ const Switcher = (props: SwitcherProps) => {
       <input
         ref={ref}
         type="checkbox"
-        disabled={disabled}
+        disabled={disabled || isLoading}
+        aria-busy={isLoading}
         readOnly={readOnly}
         name={name}
         onChange={handleChange}
         {...controlProps}
         {...rest}
       />
-      {isLoading ? (
-        <Spinner
-          className={classNames(
-            "switcher-toggle-loading",
-            switcherChecked
-              ? "switcher-checked-loading"
-              : "switcher-uncheck-loading",
-          )}
-        />
-      ) : (
-        <div className="switcher-toggle" />
-      )}
+      <div className="switcher-toggle">
+        {isLoading && <span className="switcher-spinner" aria-hidden="true" />}
+      </div>
       <span className="switcher-content">
         {switcherChecked ? checkedContent : unCheckedContent}
       </span>

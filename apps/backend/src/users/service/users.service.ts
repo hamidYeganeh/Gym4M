@@ -57,7 +57,7 @@ export class UsersService {
   }
   async details(id: string) {
     const result = await this.db.database().query(
-      `SELECT ${profile},country,address,city_resource AS "cityId",(SELECT fields->'latitude' FROM resources WHERE id=city_resource) latitude,(SELECT fields->'longitude' FROM resources WHERE id=city_resource) longitude,postal_code AS "postalCode",tags,to_char(birthdate,'YYYY-MM-DD') AS birthdate,
+      `SELECT ${profile},country,address,city_resource AS "cityId",latitude,longitude,postal_code AS "postalCode",tags,to_char(birthdate,'YYYY-MM-DD') AS birthdate,
  ARRAY(SELECT json_build_object('id',c.id,'name',c.profile->>'name') FROM clubs c WHERE c.owner=$1 OR EXISTS(SELECT 1 FROM club_managers m WHERE m.club=c.id AND m.user_id=$1)) AS clubs,
  ARRAY(SELECT json_build_object('name',c.profile->>'name','date',s.starts,'cancelled',b.cancelled,'price',s.price,'payment',b.payment) FROM booking_status b JOIN club_slots s ON s.id=b.slot JOIN clubs c ON c.id=s.club WHERE b.user_id=$1 ORDER BY s.starts DESC) AS bookings,
  ARRAY(SELECT json_build_object('device',device,'portal',audience,'date',created_at) FROM auth_sessions WHERE user_id=$1 AND expires_at>now()) AS sessions,
@@ -150,6 +150,14 @@ export class UsersService {
           );
       const saved = result.rows[0];
       if (!saved) throw new ConflictException();
+      if (v.latitude !== undefined || v.longitude !== undefined) {
+        if ((v.latitude == null) !== (v.longitude == null))
+          throw new BadRequestException();
+        await client.query(
+          'UPDATE auth_users SET latitude=$2,longitude=$3 WHERE id=$1',
+          [saved.id, v.latitude, v.longitude],
+        );
+      }
       await client.query(
         "INSERT INTO activity(actor,subject,action,details) VALUES($1,$2,$3,'{}')",
         [actor, saved.id, id ? 'user-update' : 'user-create'],

@@ -14,8 +14,15 @@ export const resourcesClient = {
     request<
       { action: string; created_at: string; record: { name?: string } }[]
     >(resourceUrl(p, k) + "/" + id + "/history"),
+  bulk: (p: Portal, k: string, ids: string[], action: Mutation["action"]) =>
+    request(resourceUrl(p, k) + "/bulk", {
+      method: "POST",
+      body: { ids, action },
+    }),
   seed: (p: Portal, k: string) =>
-    request<{ count: number }>(resourceUrl(p, k) + "/seed", { method: "POST" }),
+    request<{ count: number }>(resourceUrl(p, k ? k + "/seed" : "seed-all"), {
+      method: "POST",
+    }),
   list: (p: Portal, k: string, f: Filters, signal: AbortSignal) =>
     request<Page>(
       resourceUrl(p, k) +

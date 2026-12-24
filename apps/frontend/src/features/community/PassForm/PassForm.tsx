@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,7 +22,7 @@ export function PassForm(props: FormProps) {
     >
       <label className="min-w-0">
         شماره همراه
-        <input
+        <Input
           className={inputClass}
           type="tel"
           {...register("phone", {
@@ -35,12 +36,12 @@ export function PassForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         نام بسته
-        <input className={inputClass} type="text" {...register("label")} />
+        <Input className={inputClass} type="text" {...register("label")} />
         <span className="block text-red-500">{errors.label?.message}</span>
       </label>
       <label className="min-w-0">
         اعتبار (روز)
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("days", { valueAsNumber: true })}
@@ -49,7 +50,7 @@ export function PassForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         تعداد جلسه (۰ برای نامحدود)
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("count", { valueAsNumber: true })}

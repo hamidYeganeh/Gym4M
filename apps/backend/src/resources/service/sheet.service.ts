@@ -13,12 +13,26 @@ export class SheetService {
   async export(s: Scope) {
     const book = new ExcelJS.Workbook();
     const sheet = book.addWorksheet('Resources');
-    sheet.addRow(['name', 'description', 'parentId', 'iconName']);
+    sheet.addRow([
+      'name',
+      'description',
+      'parentId',
+      'iconName',
+      'latitude',
+      'longitude',
+    ]);
     let page = 1;
     while (true) {
       const result = await this.resources.list(s, { page, pageSize: 200 });
       for (const row of result.data)
-        sheet.addRow([row.name, row.description, row.parentId, row.iconName]);
+        sheet.addRow([
+          row.name,
+          row.description,
+          row.parentId,
+          row.iconName,
+          row.latitude,
+          row.longitude,
+        ]);
       if (page++ >= result.meta.totalPages) break;
     }
     return new StreamableFile(Buffer.from(await book.xlsx.writeBuffer()), {
@@ -49,6 +63,16 @@ export class SheetService {
           description: line.getCell(2).text,
           parentId: line.getCell(3).text || null,
           iconName: line.getCell(4).text,
+          latitude:
+            sheet.getCell('E1').text === 'latitude' &&
+            line.getCell(5).text.trim()
+              ? Number(line.getCell(5).text)
+              : undefined,
+          longitude:
+            sheet.getCell('F1').text === 'longitude' &&
+            line.getCell(6).text.trim()
+              ? Number(line.getCell(6).text)
+              : undefined,
         }),
       );
     }

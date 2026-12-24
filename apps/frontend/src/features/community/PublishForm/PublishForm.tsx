@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -24,12 +25,12 @@ export function PublishForm(props: FormProps & { initial?: Values }) {
     >
       <label className="min-w-0">
         عنوان
-        <input className={inputClass} type="text" {...register("title")} />
+        <Input className={inputClass} type="text" {...register("title")} />
         <span className="block text-red-500">{errors.title?.message}</span>
       </label>
       <label className="min-w-0">
         متن
-        <textarea className={inputClass} {...register("body")} />
+        <Input textArea className={inputClass} {...register("body")} />
         <span className="block text-red-500">{errors.body?.message}</span>
       </label>
     </FormShell>

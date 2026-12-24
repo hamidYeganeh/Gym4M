@@ -91,7 +91,7 @@ import {
     PiCircleHalfTiltDuotone,
     PiHouseLineDuotone,
     PiSquareSplitHorizontalDuotone,
-} from 'react-icons/pi'
+} from "@repo/icons"
 import type { JSX } from 'react'
 
 export type NavigationIcons = Record<string, JSX.Element>

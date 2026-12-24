@@ -2,10 +2,12 @@
 import { useState, useEffect } from "react";
 import Button from "@repo/ui/kit/Button";
 import Input from "@repo/ui/kit/Input";
-import Dialog from "@repo/ui/kit/Dialog";
+import Drawer from "@repo/ui/kit/Drawer";
+
 import Switcher from "@repo/ui/kit/Switcher";
 import type { Dashboard, Action } from "@repo/api/community/community.dto";
 import KitSelect from "@/components/shared/KitSelect";
+import DataTable from "@/components/shared/DataTable";
 import { usePagedList, useRouteValue } from "../portal/ListTools";
 import { Metrics } from "../portal/Insights";
 import { CampaignForm } from "./CampaignForm/CampaignForm";
@@ -42,7 +44,7 @@ export function Reviews({ data, save, busy }: Props) {
     "reviews",
   );
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 club-reviews">
       <Metrics
         items={[
           ["کل نظرات", rows.length],
@@ -59,7 +61,7 @@ export function Reviews({ data, save, busy }: Props) {
           ],
         ]}
       />
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="grow">
           <Input
             placeholder="جست‌وجوی نویسنده، باشگاه یا متن"
@@ -91,36 +93,57 @@ export function Reviews({ data, save, busy }: Props) {
             </option>
           ))}
         </KitSelect>
+        {list.controls}
       </div>
-      {list.controls}
-      <div className="overflow-auto">
-        <table className="table-default w-full text-start">
-          <thead>
-            <tr>
-              {[
-                "باشگاه و نویسنده",
-                "امتیاز",
-                "متن نظر",
-                "وضعیت",
-                "تاریخ",
-                "عملیات",
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((r) => (
-              <tr key={r.id}>
-                <td>
+      <DataTable<(typeof list.data)[number]>
+        data={list.data}
+        hidePagination
+        selectable
+        className="w-full text-start"
+        emptyMessage="نظری با این مشخصات پیدا نشد."
+        columns={[
+          {
+            id: "author",
+            header: "باشگاه و نویسنده",
+            cell: ({ row: { original: r } }) => {
+              return (
+                <>
                   <b>{r.name}</b>
                   <small className="block">{r.author_name}</small>
-                </td>
-                <td className="whitespace-nowrap text-warning">
-                  ★ {fa(r.stars)}
-                </td>
-                <td className="max-w-52 truncate">{r.body}</td>
-                <td>
+                </>
+              );
+            },
+          },
+          {
+            id: "stars",
+            header: "امتیاز",
+            cell: ({ row: { original: r } }) => {
+              return (
+                <>
+                  <div className="whitespace-nowrap text-warning">
+                    ★ {fa(r.stars)}
+                  </div>
+                </>
+              );
+            },
+          },
+          {
+            id: "body",
+            header: "متن نظر",
+            cell: ({ row: { original: r } }) => {
+              return (
+                <>
+                  <div className="max-w-52 truncate">{r.body}</div>
+                </>
+              );
+            },
+          },
+          {
+            id: "status",
+            header: "وضعیت",
+            cell: ({ row: { original: r } }) => {
+              return (
+                <>
                   <span
                     className={
                       "rounded-lg px-2 py-1 whitespace-nowrap " +
@@ -133,31 +156,42 @@ export function Reviews({ data, save, busy }: Props) {
                   >
                     {states[r.status ?? "pending"]}
                   </span>
-                </td>
-                <td>{date(r.created_at!)}</td>
-                <td>
+                </>
+              );
+            },
+          },
+          {
+            id: "date",
+            header: "تاریخ",
+            cell: ({ row: { original: r } }) => {
+              return <>{date(r.created_at!)}</>;
+            },
+          },
+          {
+            id: "actions",
+            header: "",
+            cell: ({ row: { original: r } }) => {
+              return (
+                <>
                   <Button size="sm" onClick={() => open(r.id)}>
                     بررسی
                   </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {!list.data.length && (
-        <p className="py-8 text-center">نظری با این مشخصات پیدا نشد.</p>
-      )}
-      <Dialog
+                </>
+              );
+            },
+          },
+        ]}
+      />
+      <Drawer
+        placement="right"
+        width="min(540px,100vw)"
+        title="بررسی نظر"
         isOpen={!!item}
         onClose={() => open("")}
         onRequestClose={() => open("")}
       >
         {item && (
-          <section
-            dir="rtl"
-            className="space-y-4 max-h-[75vh] overflow-auto break-words"
-          >
+          <section dir="rtl" className="space-y-4  break-words">
             <h4>بررسی نظر · {item.name}</h4>
             <p>
               {item.author_name} · {fa(item.stars)} از ۵ ·{" "}
@@ -176,6 +210,7 @@ export function Reviews({ data, save, busy }: Props) {
               {(["approved", "rejected", "pending"] as const).map((s, i) => (
                 <Button
                   key={s}
+                  loading={busy}
                   disabled={busy || item.status === s}
                   variant={i === 0 ? "solid" : "default"}
                   onClick={() => {
@@ -189,7 +224,7 @@ export function Reviews({ data, save, busy }: Props) {
             </div>
           </section>
         )}
-      </Dialog>
+      </Drawer>
     </div>
   );
 }
@@ -202,7 +237,13 @@ function state(o: Offer) {
       : "متوقف";
 }
 export function Offers({ data, save, busy, failed, success }: Props) {
-  const rows = data.offers ?? [];
+  const [pending, setPending] = useState<{ id: string; active?: boolean }>();
+  const rows = (data.offers ?? []).flatMap((o) => {
+    if (!busy || pending?.id !== o.id) return [o];
+    return pending.active === undefined
+      ? []
+      : [{ ...o, active: pending.active }];
+  });
   const [q, find] = useRouteValue<string>("q", "");
   const [status, filter] = useRouteValue<string>("status", "");
   const [edit, open] = useState<Offer | null>();
@@ -251,108 +292,143 @@ export function Offers({ data, save, busy, failed, success }: Props) {
             </option>
           ))}
         </KitSelect>
+        {list.controls}
         <Button variant="solid" onClick={() => open(null)}>
           ساخت تخفیف
         </Button>
       </div>
-      {list.controls}
-      <div className="overflow-auto">
-        <table className="table-default w-full whitespace-nowrap">
-          <thead>
-            <tr>
-              {[
-                "کد و دامنه",
-                "تخفیف",
-                "مصرف / رزرو",
-                "سهم استفاده",
-                "انقضا",
-                "وضعیت",
-                "عملیات",
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((o) => {
+      <DataTable<(typeof list.data)[number]>
+        data={list.data}
+        hidePagination
+        selectable
+        className="w-full text-start"
+        emptyMessage="کدی با این مشخصات پیدا نشد."
+        columns={[
+          {
+            id: "code",
+            header: "کد و دامنه",
+            cell: ({ row: { original: o } }) => {
+              return (
+                <>
+                  <b>{o.code}</b>
+                  <small className="block">{o.club_name ?? "سراسری"}</small>
+                </>
+              );
+            },
+          },
+          {
+            id: "percent",
+            header: "تخفیف",
+            cell: ({ row: { original: o } }) => {
+              return <>{fa(o.percent)}٪</>;
+            },
+          },
+          {
+            id: "usage",
+            header: "مصرف / رزرو",
+            cell: ({ row: { original: o } }) => {
+              return (
+                <>
+                  {fa(o.uses ?? 0)} از {fa(o.total ?? 0)}
+                </>
+              );
+            },
+          },
+          {
+            id: "ratio",
+            header: "سهم استفاده",
+            cell: ({ row: { original: o } }) => {
               const ratio = o.total ? (100 * (o.uses ?? 0)) / o.total : 0;
               return (
-                <tr key={o.id}>
-                  <td>
-                    <b>{o.code}</b>
-                    <small className="block">{o.club_name ?? "سراسری"}</small>
-                  </td>
-                  <td>{fa(o.percent)}٪</td>
-                  <td>
-                    {fa(o.uses ?? 0)} از {fa(o.total ?? 0)}
-                  </td>
-                  <td>
-                    {o.total ? fa(ratio) + "٪" : "—"}
-                    <div className="h-1.5 rounded bg-gray-400/20">
-                      <div
-                        className="h-full rounded bg-primary"
-                        style={{ width: ratio + "%" }}
-                      />
-                    </div>
-                  </td>
-                  <td>{date(o.expires)}</td>
-                  <td>
-                    <Switcher
-                      aria-label={"فعال‌سازی " + o.code}
-                      disabled={busy || state(o) === "منقضی"}
-                      checked={state(o) === "فعال"}
-                      onChange={(active) =>
-                        save({
-                          action: "editOffer",
-                          id: o.id,
-                          code: o.code,
-                          percent: o.percent,
-                          expires: o.expires,
-                          active,
-                        })
-                      }
+                <>
+                  {o.total ? fa(ratio) + "٪" : "—"}
+                  <div className="h-1.5 rounded bg-gray-400/20">
+                    <div
+                      className="h-full rounded bg-primary"
+                      style={{ width: ratio + "%" }}
                     />
-                    <small className="block">{state(o)}</small>
-                  </td>
-                  <td>
-                    <Button size="xs" onClick={() => open(o)}>
-                      ویرایش
-                    </Button>{" "}
-                    <Button
-                      size="xs"
-                      disabled={busy}
-                      onClick={() => {
-                        if (
-                          confirm(
-                            "کد " + o.code + " از فهرست حذف و غیرفعال شود؟",
-                          )
-                        )
-                          save({ action: "deleteOffer", id: o.id });
-                      }}
-                    >
-                      حذف
-                    </Button>
-                  </td>
-                </tr>
+                  </div>
+                </>
               );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {!list.data.length && (
-        <p className="text-center py-8">کدی با این مشخصات پیدا نشد.</p>
-      )}
+            },
+          },
+          {
+            id: "expires",
+            header: "انقضا",
+            cell: ({ row: { original: o } }) => {
+              return <>{date(o.expires)}</>;
+            },
+          },
+          {
+            id: "status",
+            header: "وضعیت",
+            cell: ({ row: { original: o } }) => {
+              return (
+                <>
+                  <Switcher
+                    aria-label={"فعال‌سازی " + o.code}
+                    disabled={busy || state(o) === "منقضی"}
+                    checked={state(o) === "فعال"}
+                    isLoading={busy && pending?.id === o.id}
+                    onChange={(active) => {
+                      setPending({ id: o.id, active });
+                      save({
+                        action: "editOffer",
+                        id: o.id,
+                        code: o.code,
+                        percent: o.percent,
+                        expires: o.expires,
+                        active,
+                      });
+                    }}
+                  />
+                  <small className="block">{state(o)}</small>
+                </>
+              );
+            },
+          },
+          {
+            id: "actions",
+            header: "",
+            cell: ({ row: { original: o } }) => {
+              return (
+                <>
+                  <Button size="xs" onClick={() => open(o)}>
+                    ویرایش
+                  </Button>{" "}
+                  <Button
+                    size="xs"
+                    disabled={busy}
+                    onClick={() => {
+                      if (
+                        confirm("کد " + o.code + " از فهرست حذف و غیرفعال شود؟")
+                      ) {
+                        setPending({ id: o.id });
+                        save({ action: "deleteOffer", id: o.id });
+                      }
+                    }}
+                  >
+                    حذف
+                  </Button>
+                </>
+              );
+            },
+          },
+        ]}
+      />
       <p className="text-xs">
         سهم استفاده از کل رزروهای قطعی و لغونشدهٔ باشگاه یا کل سامانه برای کد
         سراسری، از ابتدای ثبت رزروها محاسبه می‌شود.
       </p>
-      <Dialog
+      <Drawer
+        placement="right"
+        width="min(620px,100vw)"
+        title={edit ? "ویرایش تخفیف" : "ساخت کمپین تخفیف"}
         isOpen={edit !== undefined}
         onClose={close}
         onRequestClose={close}
       >
-        <section dir="rtl" className="space-y-5 max-h-[75vh] overflow-auto">
-          <h4>{edit ? "ویرایش تخفیف" : "ساخت تخفیف سراسری"}</h4>
+        <section dir="rtl" className="space-y-5 ">
           {failed && (
             <p role="alert">ثبت انجام نشد. کد تکراری یا اطلاعات نامعتبر است.</p>
           )}
@@ -413,10 +489,19 @@ export function Offers({ data, save, busy, failed, success }: Props) {
               </Button>
             </form>
           ) : (
-            <CampaignForm save={save} busy={busy} />
+            <CampaignForm
+              options={{
+                clubs: (data.clubs ?? []).map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                })),
+              }}
+              save={save}
+              busy={busy}
+            />
           )}
         </section>
-      </Dialog>
+      </Drawer>
     </div>
   );
 }

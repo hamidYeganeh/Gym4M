@@ -6,6 +6,7 @@ import {
 } from "@/features/portal/ListTools";
 import { useState } from "react";
 import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
+import Drawer from "@repo/ui/kit/Drawer";
 import Card from "@repo/ui/kit/Card";
 import { type Booking, fa, dateLabel, statuses } from "./sample";
 const fields: ColumnDef<Booking>[] = [
@@ -47,6 +48,8 @@ const fields: ColumnDef<Booking>[] = [
 
 export default function Bookings({ rows }: { rows: Booking[] }) {
   const [status, setStatus] = useRouteValue<string>("bookingStatus", "-1");
+  const [detail, open] = useState<string>();
+  const booking = rows.find((row) => row.id === detail);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(7);
   const { order, onSort } = useOrder<Booking>(
@@ -89,7 +92,21 @@ export default function Bookings({ rows }: { rows: Booking[] }) {
       {filtered.length ? (
         <div className="overflow-x-auto whitespace-nowrap">
           <DataTable
-            columns={fields}
+            columns={[
+              {
+                header: "رزرو",
+                accessorKey: "id",
+                cell: ({ row }) => (
+                  <button
+                    className="text-primary font-bold cursor-pointer"
+                    onClick={() => open(row.original.id)}
+                  >
+                    {row.original.id.slice(0, 8)}
+                  </button>
+                ),
+              },
+              ...fields.slice(1),
+            ]}
             onSort={onSort}
             data={filtered.slice((page - 1) * size, page * size)}
             pageSizes={[7, 15, 30]}
@@ -108,6 +125,25 @@ export default function Bookings({ rows }: { rows: Booking[] }) {
       ) : (
         <p>رزروی یافت نشد.</p>
       )}
+      <Drawer
+        title="جزئیات رزرو"
+        isOpen={!!booking}
+        onClose={() => open(undefined)}
+        onRequestClose={() => open(undefined)}
+      >
+        {booking && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-primary/10 p-5">
+              <h4>{booking.club}</h4>
+              <p>{statuses[booking.status]}</p>
+            </div>
+            <bdi>{booking.id}</bdi>
+            <p>مشتری · {booking.customer}</p>
+            <p>{new Date(booking.date).toLocaleString("fa-IR")}</p>
+            <h5 className="border-t pt-4">{fa(booking.amount)} تومان</h5>
+          </div>
+        )}
+      </Drawer>
     </Card>
   );
 }

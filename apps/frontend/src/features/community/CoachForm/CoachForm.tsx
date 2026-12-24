@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,7 +22,7 @@ export function CoachForm(props: FormProps) {
     >
       <label className="min-w-0">
         شماره همراه
-        <input
+        <Input
           className={inputClass}
           type="tel"
           {...register("phone", {

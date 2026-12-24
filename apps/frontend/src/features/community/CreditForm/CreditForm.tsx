@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,7 +22,7 @@ export function CreditForm(props: FormProps) {
     >
       <label className="min-w-0">
         شماره همراه
-        <input
+        <Input
           className={inputClass}
           type="tel"
           {...register("phone", {
@@ -35,7 +36,7 @@ export function CreditForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         اعتبار به تومان
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("amount", { valueAsNumber: true })}
@@ -44,7 +45,7 @@ export function CreditForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         مرجع یکتای سند
-        <input className={inputClass} type="text" {...register("receipt")} />
+        <Input className={inputClass} type="text" {...register("receipt")} />
         <span className="block text-red-500">{errors.receipt?.message}</span>
       </label>
     </FormShell>

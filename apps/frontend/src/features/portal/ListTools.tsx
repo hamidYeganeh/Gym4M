@@ -3,7 +3,7 @@ import KitSelect from "@/components/shared/KitSelect";
 import { useState, useEffect } from "react";
 import Dialog from "@repo/ui/kit/Dialog";
 import Button from "@repo/ui/kit/Button";
-import { TbAdjustmentsHorizontal, TbFileSpreadsheet } from "react-icons/tb";
+import { TbAdjustmentsHorizontal, TbFileSpreadsheet } from "@repo/icons";
 
 export function useRouteValue<T extends string | number | boolean>(
   key: string,
@@ -165,7 +165,7 @@ export function usePagedList<T>(
   };
   const data = sorted.slice((page - 1) * pageSize, page * pageSize);
   const controls = (
-    <div className="flex flex-wrap items-center gap-2 my-3">
+    <div className="flex flex-wrap items-center gap-2">
       <KitSelect
         className="bg-gray-100 dark:bg-gray-800 p-2 rounded-lg"
         aria-label="ترتیب"

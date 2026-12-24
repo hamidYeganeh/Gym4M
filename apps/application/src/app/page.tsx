@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
-export default function Page() {
-  redirect("/discovery");
+export default function Home() {
+  return <h1>Gym4Me</h1>
 }

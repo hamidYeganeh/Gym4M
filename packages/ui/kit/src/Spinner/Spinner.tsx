@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { CgSpinner } from "react-icons/cg";
+import { CgSpinner } from "@repo/icons";
 import type { CommonProps } from "../@types/common";
 import type { ElementType, Ref } from "react";
 

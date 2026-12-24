@@ -3,7 +3,7 @@ import {
   HiInformationCircle,
   HiExclamation,
   HiXCircle,
-} from "react-icons/hi";
+} from "@repo/icons";
 import type { TypeAttributes, CommonProps } from "../@types/common";
 import type { ReactNode, JSX } from "react";
 

@@ -1,7 +1,7 @@
 import Avatar from '@repo/ui/kit/Avatar'
 import Dropdown from '@repo/ui/kit/Dropdown'
 import withHeaderItem from '@/utils/hoc/withHeaderItem'
-import { PiUserDuotone, PiSignOutDuotone } from 'react-icons/pi'
+import { PiUserDuotone, PiSignOutDuotone } from "@repo/icons"
 import { useAuth } from '@/modules/admin/auth'
 
 const _UserDropdown = () => {

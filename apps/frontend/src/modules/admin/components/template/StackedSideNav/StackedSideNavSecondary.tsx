@@ -2,7 +2,7 @@ import ScrollBar from '@repo/ui/kit/ScrollBar'
 import classNames from '@/utils/classNames'
 import { HEADER_HEIGHT, DIR_LTR, DIR_RTL } from '@/constants/theme.constant'
 import VerticalMenuContent from '@/modules/admin/components/template/VerticalMenuContent'
-import { HiOutlineArrowSmLeft, HiOutlineArrowSmRight } from 'react-icons/hi'
+import { HiOutlineArrowSmLeft, HiOutlineArrowSmRight } from "@repo/icons"
 import type { NavigationTree } from '@/@types/navigation'
 import type { Direction } from '@/@types/theme'
 

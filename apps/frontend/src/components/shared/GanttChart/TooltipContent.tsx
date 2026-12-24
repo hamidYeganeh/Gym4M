@@ -1,5 +1,5 @@
 import Progress from '@repo/ui/kit/Progress'
-import { TbClock } from 'react-icons/tb'
+import { TbClock } from "@repo/icons"
 import dayjs from 'dayjs'
 import type { Task } from 'gantt-task-react'
 

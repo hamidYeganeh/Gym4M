@@ -5,7 +5,7 @@ import {
   LuChartNoAxesCombined,
   LuUsers,
   LuShieldCheck,
-} from "react-icons/lu";
+} from "@repo/icons";
 import { LandingFooter, LandingHeader } from "./Navigation";
 import { PortalLinks } from "./PortalLinks";
 import { Preview } from "./Preview";

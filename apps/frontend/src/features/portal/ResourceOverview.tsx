@@ -12,7 +12,7 @@ import {
   TbBuilding,
   TbChevronLeft,
   TbMapPin,
-} from "react-icons/tb";
+} from "@repo/icons";
 const groups = [
   ["locations/city", "شهرها", TbMapPin, "bg-blue-100 text-blue-700"],
   [

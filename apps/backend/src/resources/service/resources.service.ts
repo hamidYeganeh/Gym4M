@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/service/database.service.js';
-import { parse, entry, filters, parents } from '../dto/resource.dto.js';
+import { kinds, parse, entry, filters, parents } from '../dto/resource.dto.js';
 type Scope = { kind: string; actor: string; owner: string | null };
 const columns =
   'id,kind,owner,name,parent AS "parentId",image AS "imageId",fields,active AS "isActive",version,created_at AS "createdAt",updated_at AS "updatedAt",deleted_at AS "deletedAt"';
@@ -17,15 +17,16 @@ function view({ fields, ...row }: Record<string, any>) {
 @Injectable()
 export class ResourcesService {
   constructor(private db: DatabaseService) {}
-  seed(s: Scope) {
+  seed(s: Scope, all = false) {
     return this.db.transaction(async (c) => {
-      async function add(kind: string, only?: string): Promise<number> {
-        const rows = defaults(kind).filter((r) => !only || r.name === only);
-        if (parents[kind])
-          await add(
-            parents[kind],
-            kind === 'locations/city' ? undefined : rows[0].parent!,
-          );
+      await c.query('LOCK TABLE resources IN SHARE ROW EXCLUSIVE MODE');
+      const completed = new Set<string>();
+      async function add(kind: string): Promise<number> {
+        if (completed.has(kind)) return 0;
+        completed.add(kind);
+        const rows = defaults(kind);
+        const count = parents[kind] ? await add(parents[kind]) : 0;
+        if (!rows.length) throw new BadRequestException();
         const result = await c.query(
           `WITH added AS (
 INSERT INTO resources(kind,name,parent,owner)
@@ -36,9 +37,28 @@ ON CONFLICT DO NOTHING RETURNING *)
 INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$5,'seed',to_jsonb(added) FROM added`,
           [kind, s.owner, JSON.stringify(rows), parents[kind] ?? null, s.actor],
         );
-        return result.rowCount ?? 0;
+        const linked = await c.query(
+          `WITH updated AS (
+UPDATE resources r SET parent=p.id,updated_at=now(),version=r.version+1 FROM jsonb_to_recordset($3::jsonb) d(name text,parent text)
+JOIN resources p ON p.kind=$4 AND p.name=d.parent AND p.owner IS NOT DISTINCT FROM $2 AND p.deleted_at IS NULL AND p.active
+WHERE r.kind=$1 AND r.owner IS NOT DISTINCT FROM $2 AND r.name=d.name AND r.parent IS NULL AND r.deleted_at IS NULL
+AND NOT EXISTS(SELECT 1 FROM resources existing WHERE existing.kind=r.kind AND existing.parent=p.id AND existing.name=r.name AND existing.owner IS NOT DISTINCT FROM r.owner)
+RETURNING r.*)
+INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$5,'link',to_jsonb(updated) FROM updated`,
+          [kind, s.owner, JSON.stringify(rows), parents[kind] ?? null, s.actor],
+        );
+        const missing = await c.query(
+          `SELECT d.name FROM jsonb_to_recordset($3::jsonb) d(name text,parent text)
+WHERE NOT EXISTS(SELECT 1 FROM resources r LEFT JOIN resources p ON p.id=r.parent WHERE r.kind=$1 AND r.name=d.name AND (r.owner IS NULL OR r.owner=$2) AND (d.parent IS NULL OR (p.kind=$4 AND p.name=d.parent)))`,
+          [kind, s.owner, JSON.stringify(rows), parents[kind] ?? null],
+        );
+        if (missing.rowCount)
+          throw new ConflictException('Missing resource links: ' + kind);
+        return count + (result.rowCount ?? 0) + (linked.rowCount ?? 0);
       }
-      return { count: await add(s.kind) };
+      let count = 0;
+      for (const kind of all ? kinds : [s.kind]) count += await add(kind);
+      return { count };
     });
   }
   async list(s: Scope, q: object) {
@@ -186,11 +206,19 @@ INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$5,'seed'
           : action === 'deactivate'
             ? false
             : (isActive ?? old?.active ?? true);
-      if (!name && !old) throw new BadRequestException();
-      if (!parent && s.kind.startsWith('locations/') && parents[s.kind])
+      const coords = { ...old?.fields, ...fields };
+      if ((coords.latitude == null) !== (coords.longitude == null))
+        throw new BadRequestException('Coordinates must be supplied together');
+      if (
+        (coords.latitude != null || coords.longitude != null) &&
+        !s.kind.startsWith('locations/')
+      )
         throw new BadRequestException();
+      if (!name && !old) throw new BadRequestException();
+      if (!parent && parents[s.kind]) throw new BadRequestException();
       if (
         parent &&
+        (parent !== old?.parent || active || action === 'restore') &&
         !['delete', 'hard-delete', 'deactivate'].includes(action) &&
         !(
           await c.query(
@@ -213,15 +241,45 @@ INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$5,'seed'
         throw new BadRequestException();
       if (
         id &&
-        (!active || action.includes('delete')) &&
-        (
-          await c.query(
-            "SELECT id FROM resources WHERE (parent=$1 OR fields->'legacyParents' ? $1::text) AND ($2 OR deleted_at IS NULL)",
-            [id, action === 'hard-delete'],
+        action !== 'hard-delete' &&
+        (action === 'delete' || action === 'restore' || active !== old.active)
+      ) {
+        const operation =
+          action === 'delete' || action === 'restore'
+            ? action
+            : active
+              ? 'activate'
+              : 'deactivate';
+        const descendants = await c.query(
+          `WITH RECURSIVE tree AS (
+          SELECT id FROM resources WHERE parent=$1 UNION SELECT r.id FROM resources r JOIN tree t ON t.id=r.parent)
+          SELECT r.id,r.owner,r.active,r.deleted_at,r.fields FROM resources r JOIN tree t ON t.id=r.id`,
+          [id],
+        );
+        if (descendants.rows.some((r) => r.owner !== s.owner))
+          throw new ConflictException();
+        for (const child of descendants.rows) {
+          const fields = { ...child.fields };
+          if (operation === 'delete' && !child.deleted_at)
+            fields.deletedByParent = id;
+          else if (operation === 'restore' && fields.deletedByParent === id)
+            delete fields.deletedByParent;
+          else if (
+            operation === 'deactivate' &&
+            child.active &&
+            !child.deleted_at
           )
-        ).rowCount
-      )
-        throw new ConflictException();
+            fields.disabledByParent = id;
+          else if (operation === 'activate' && fields.disabledByParent === id)
+            delete fields.disabledByParent;
+          else continue;
+          await c.query(
+            `WITH changed AS (UPDATE resources SET fields=$2,active=CASE WHEN $3='activate' THEN true WHEN $3='deactivate' THEN false ELSE active END,deleted_at=CASE WHEN $3='delete' THEN now() WHEN $3='restore' THEN NULL ELSE deleted_at END,version=version+1,updated_at=now() WHERE id=$1 RETURNING *)
+          INSERT INTO resource_events(resource_id,actor,action,record) SELECT id,$4,$3,to_jsonb(changed) FROM changed`,
+            [child.id, fields, operation, s.actor],
+          );
+        }
+      }
       const args = [
         name ?? old?.name,
         parent,

@@ -1,3 +1,4 @@
+import { FileUploadCard } from "@/components/ui/file-upload-card";
 import KitSelect from "@/components/shared/KitSelect";
 import { Controller as SelectController } from "react-hook-form";
 import { useState } from "react";
@@ -106,13 +107,11 @@ export function ReceptionForm({
           </p>
           <label className="block">
             تصویر QR بلیت
-            <input
-              className="block my-2 max-w-full"
-              type="file"
+            <FileUploadCard 
               accept="image/*"
               capture="environment"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
+              onFilesChange={async (files) => {
+                const f = files[0];
                 if (!f) return;
                 setValue("ticket", "");
                 try {
@@ -124,8 +123,7 @@ export function ReceptionForm({
                     message: "کد خوانده نشد. تصویر واضح‌تری انتخاب کنید.",
                   });
                 }
-              }}
-            />
+              }}/>
           </label>
           <Input
             dir="ltr"

@@ -9,7 +9,7 @@ export function defaults(c?: Detail): Fields {
     name: "",
     type: "",
     description: "",
-    phone: "",
+
     province: "",
     city: "",
     district: "",
@@ -32,18 +32,28 @@ export function defaults(c?: Detail): Fields {
     cover: null,
     gallery: [],
     documents: [],
+    documentFiles: {},
     ...c?.profile,
+    phones: (c?.profile.phones?.length
+      ? c.profile.phones
+      : [c?.profile.phone ?? ""]
+    ).map((number) => ({ number })),
+    branchIds: c?.profile.branchIds ?? [],
     owner: c?.owner ?? "",
     managers: c?.members.filter((m) => m.id !== c.owner).map((m) => m.id) ?? [],
   };
 }
 export function payload(v: Fields, p: Portal, c?: Detail): Change {
-  const { owner, managers, ...profile } = v;
+  const { owner, managers, phones, ...profile } = v;
   return {
     kind: "save",
     id: c?.id,
     body: {
-      profile,
+      profile: {
+        ...profile,
+        phone: phones.find((x) => x.number)?.number ?? "",
+        phones: phones.map((x) => x.number).filter(Boolean),
+      },
       version: c?.version,
       ...(p === "admin" ? { owner, managers } : {}),
     },

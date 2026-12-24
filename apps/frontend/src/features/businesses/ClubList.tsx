@@ -12,7 +12,7 @@ import {
   TbSearch,
   TbEye,
   TbPencil,
-} from "react-icons/tb";
+} from "@repo/icons";
 import Avatar from "@repo/ui/kit/Avatar";
 import Button from "@repo/ui/kit/Button";
 import Input from "@repo/ui/kit/Input";
@@ -27,7 +27,7 @@ import {
   useRouteValue,
   useOrder,
 } from "@/features/portal/ListTools";
-import { TbMap, TbList, TbCalendarEvent } from "react-icons/tb";
+import { TbMap, TbList, TbCalendarEvent } from "@repo/icons";
 import ClubMap from "./ClubMap";
 import { download } from "./download";
 export function Stats({ clubs }: { clubs: Club[] }) {

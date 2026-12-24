@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Input, InputProps } from "@repo/ui/kit/Input";
-import { HiOutlineEyeOff, HiOutlineEye } from "react-icons/hi";
+import { HiOutlineEyeOff, HiOutlineEye } from "@repo/icons";
 import type { MouseEvent, Ref } from "react";
 
 interface PasswordInputProps extends InputProps {
@@ -21,23 +21,24 @@ const PasswordInput = (props: PasswordInputProps) => {
   };
 
   return (
-    <Input
-      {...rest}
-      ref={ref}
-      type={pwInputType}
-      dir="ltr"
-      prefix={
-        <button
-          type="button"
-          aria-label="نمایش یا پنهان کردن رمز"
-          className="cursor-pointer select-none text-xl"
-          role="button"
-          onClick={onPasswordVisibleClick}
-        >
-          {pwInputType === "password" ? <HiOutlineEyeOff /> : <HiOutlineEye />}
-        </button>
-      }
-    />
+    <span className="relative block w-full">
+      <Input
+        {...rest}
+        ref={ref}
+        type={pwInputType}
+        dir="ltr"
+        style={{ ...rest.style, paddingRight: "3rem" }}
+      />
+      <button
+        type="button"
+        aria-label="نمایش یا پنهان کردن رمز"
+        className="absolute right-1 top-1/2 -translate-y-1/2 grid size-10 place-items-center rounded-lg hover:bg-black/10 text-xl"
+        aria-pressed={pwInputType === "text"}
+        onClick={onPasswordVisibleClick}
+      >
+        {pwInputType === "password" ? <HiOutlineEyeOff /> : <HiOutlineEye />}
+      </button>
+    </span>
   );
 };
 

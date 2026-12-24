@@ -1,4 +1,4 @@
-import { HiOutlineMenuAlt2, HiOutlineMenu } from 'react-icons/hi'
+import { HiOutlineMenuAlt2, HiOutlineMenu } from "@repo/icons"
 import type { CommonProps } from '@/@types/common'
 
 export interface NavToggleProps extends CommonProps {

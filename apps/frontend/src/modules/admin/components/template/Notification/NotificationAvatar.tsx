@@ -5,7 +5,7 @@ import {
     HiOutlineCalendar,
     HiOutlineClipboardCheck,
     HiOutlineBan,
-} from 'react-icons/hi'
+} from "@repo/icons"
 
 const imagePath = '/img/avatars/'
 

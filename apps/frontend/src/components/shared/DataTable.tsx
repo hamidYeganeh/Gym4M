@@ -12,13 +12,10 @@ import Select from '@repo/ui/kit/Select'
 import Checkbox from '@repo/ui/kit/Checkbox'
 import TableRowSkeleton from './loaders/TableRowSkeleton'
 import Loading from './Loading'
-import FileNotFound from '@/assets/svg/FileNotFound'
+import {Icon} from '@repo/icons'
 import {
     useReactTable,
     getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
     flexRender,
     ColumnDef,
     ColumnSort,
@@ -35,9 +32,12 @@ export type OnSortParam = { order: 'asc' | 'desc' | ''; key: string | number }
 type DataTableProps<T> = {
     columns: ColumnDef<T>[]
     customNoDataIcon?: ReactNode
-    data?: unknown[]
+    data?: T[]
     loading?: boolean
     noData?: boolean
+    hidePagination?: boolean
+    emptyMessage?: string
+    rowClassName?: (row: T) => string
     instanceId?: string
     onCheckBoxChange?: (checked: boolean, row: T) => void
     onIndeterminateCheckBoxChange?: (checked: boolean, rows: Row<T>[]) => void
@@ -46,6 +46,7 @@ type DataTableProps<T> = {
     onSort?: (sort: OnSortParam) => void
     pageSizes?: number[]
     selectable?: boolean
+    canSelect?: (row: T) => boolean
     skeletonAvatarColumns?: number[]
     skeletonAvatarProps?: SkeletonProps
     pagingData?: {
@@ -85,7 +86,7 @@ const IndeterminateCheckbox = (props: IndeterminateCheckboxProps) => {
             ref.current.indeterminate = !rest.checked && indeterminate
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ref, indeterminate])
+    }, [ref, indeterminate, rest.checked])
 
     const handleChange = (e: CheckBoxChangeEvent) => {
         onChange(e)
@@ -116,13 +117,17 @@ function DataTable<T>(props: DataTableProps<T>) {
         customNoDataIcon,
         loading,
         noData,
+        hidePagination,
+        emptyMessage = "نتیجه‌ای یافت نشد.",
+        rowClassName,
         onCheckBoxChange,
         onIndeterminateCheckBoxChange,
         onPaginationChange,
         onSelectChange,
         onSort,
         pageSizes = [10, 25, 50, 100],
-        selectable = false,
+        selectable = true,
+        canSelect,
         skeletonAvatarProps,
         pagingData = {
             total: 0,
@@ -181,6 +186,7 @@ function DataTable<T>(props: DataTableProps<T>) {
             return [
                 {
                     id: 'select',
+                    enableSorting: false,
                     maxSize: 50,
                     header: ({ table }) => (
                         <IndeterminateCheckbox
@@ -191,7 +197,9 @@ function DataTable<T>(props: DataTableProps<T>) {
                                       )
                                     : table.getIsAllRowsSelected()
                             }
-                            indeterminate={table.getIsSomeRowsSelected()}
+                            aria-label="انتخاب همه"
+                            indeterminate={checkboxChecked ? table.getRowModel().rows.some(row=>checkboxChecked(row.original)) : table.getIsSomeRowsSelected()}
+                            disabled={!table.getRowModel().rows.some(row => row.getCanSelect())}
                             onChange={table.getToggleAllRowsSelectedHandler()}
                             onIndeterminateCheckBoxChange={(e) => {
                                 handleIndeterminateCheckBoxChange(
@@ -208,6 +216,7 @@ function DataTable<T>(props: DataTableProps<T>) {
                                     ? checkboxChecked(row.original)
                                     : row.getIsSelected()
                             }
+                            aria-label="انتخاب ردیف"
                             disabled={!row.getCanSelect()}
                             indeterminate={row.getIsSomeSelected()}
                             onChange={row.getToggleSelectedHandler()}
@@ -229,14 +238,13 @@ function DataTable<T>(props: DataTableProps<T>) {
 
     const table = useReactTable({
         data,
-        // eslint-disable-next-line  @typescript-eslint/no-explicit-any
-        columns: finalColumns as ColumnDef<unknown | object | any[], any>[],
+        columns: finalColumns,
         getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        getSortedRowModel: getSortedRowModel(),
+        enableRowSelection: row => !canSelect || canSelect(row.original),
+        getRowId: (row,index) => String((row as {id?: string}).id ?? index),
         manualPagination: true,
         manualSorting: true,
+        enableSorting: !!onSort,
         onSortingChange: (sorter) => {
             setSorting(sorter as ColumnSort[])
         },
@@ -320,7 +328,7 @@ function DataTable<T>(props: DataTableProps<T>) {
                     />
                 ) : (
                     <TBody>
-                        {noData ? (
+                        {(noData || !data.length) ? (
                             <Tr>
                                 <Td
                                     className="hover:bg-transparent"
@@ -331,9 +339,9 @@ function DataTable<T>(props: DataTableProps<T>) {
                                             customNoDataIcon
                                         ) : (
                                             <>
-                                                <FileNotFound />
+                                                <Icon name="file-magnifying-glass" size={40} />
                                                 <span className="font-semibold">
-                                                    نتیجه‌ای یافت نشد.
+                                                    {emptyMessage}
                                                 </span>
                                             </>
                                         )}
@@ -346,7 +354,7 @@ function DataTable<T>(props: DataTableProps<T>) {
                                 .rows.slice(0, pageSize)
                                 .map((row) => {
                                     return (
-                                        <Tr key={row.id}>
+                                        <Tr key={row.id} className={rowClassName?.(row.original as T)}>
                                             {row
                                                 .getVisibleCells()
                                                 .map((cell) => {
@@ -373,7 +381,7 @@ function DataTable<T>(props: DataTableProps<T>) {
                     </TBody>
                 )}
             </Table>
-            <div className="flex items-center justify-between mt-4">
+            {!hidePagination && <div className="flex flex-wrap gap-3 items-center justify-between mt-4">
                 <Pagination
                     pageSize={pageSize}
                     currentPage={pageIndex}
@@ -393,7 +401,7 @@ function DataTable<T>(props: DataTableProps<T>) {
                         onChange={(option) => handleSelectChange(option?.value)}
                     />
                 </div>
-            </div>
+            </div>}
         </Loading>
     )
 }

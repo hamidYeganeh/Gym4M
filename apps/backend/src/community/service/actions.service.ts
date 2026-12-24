@@ -8,7 +8,6 @@ import { DatabaseService } from '../../database/service/database.service.js';
 import { parse } from '../../account/dto/account.dto.js';
 import { admin, athlete, business, plan } from '../dto/community.dto.js';
 import type { PoolClient } from 'pg';
-import { payWallet } from './wallet.js';
 async function change(c: PoolClient, sql: string, ...values: unknown[]) {
   const result = await c.query(sql, values);
   if (!result.rowCount) throw new ConflictException();
@@ -65,7 +64,7 @@ export class CommunityActions {
     const v = parse(athlete, input);
     return this.run(user, v.action, async (c) => {
       if (v.action === 'ticket') return openCase(c, user, false, v);
-      if (v.action === 'wallet') return payWallet(c, user, v.id);
+      if (v.action === 'wallet') throw new ForbiddenException();
       return change(
         c,
         `INSERT INTO club_reviews(club,author,stars,body,hidden)
@@ -251,6 +250,15 @@ SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM current_bookings b JOIN club_slots
               user,
             );
           case 'campaign':
+            if (v.club)
+              return change(
+                c,
+                "INSERT INTO club_promotions(club,code,percent,expires) SELECT id,$2,$3,now()+make_interval(days=>$4) FROM clubs WHERE id=$1 AND status<>'trash'",
+                v.club,
+                v.code,
+                v.percent,
+                v.days,
+              );
             return change(
               c,
               'INSERT INTO club_promotions(code,percent,expires) VALUES($1,$2,now()+make_interval(days=>$3))',
@@ -287,35 +295,9 @@ SELECT $1,$2,$3,$4 WHERE EXISTS(SELECT 1 FROM current_bookings b JOIN club_slots
               user,
             );
           case 'publish':
-            if (v.id)
-              return change(
-                c,
-                'UPDATE service_banners SET title=$2,body=$3 WHERE id=$1 AND active',
-                v.id,
-                v.title,
-                v.body,
-              );
-            return change(
-              c,
-              'INSERT INTO service_banners(title,body) VALUES($1,$2)',
-              v.title,
-              v.body,
-            );
           case 'archive':
-            return change(
-              c,
-              'UPDATE service_banners SET active=false WHERE id=$1',
-              v.id,
-            );
           case 'credit':
-            return change(
-              c,
-              "INSERT INTO wallet_entries(owner,actor,amount,receipt) SELECT id,$1,$2,$3 FROM auth_users WHERE phone_number=$4 AND NOT blocked AND 'user'=ANY(roles) AND id<>$1",
-              user,
-              v.amount,
-              v.receipt,
-              v.phone,
-            );
+            throw new ForbiddenException();
         }
       },
       v.action === 'answer' ? v.id : undefined,

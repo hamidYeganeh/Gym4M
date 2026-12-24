@@ -4,7 +4,7 @@ import HorizontalMenuDropdownContent from './HorizontalMenuDropdownContent'
 import AuthorityCheck from '@/components/shared/AuthorityCheck'
 import useTranslation from '@/hooks/useTranslation'
 import useMenuActive from '@/hooks/useMenuActive'
-import { TbChevronDown } from 'react-icons/tb'
+import { TbChevronDown } from "@repo/icons"
 import { Direction } from '@/@types/theme'
 import type { NavigationTree } from '@/@types/navigation'
 import type { TraslationFn } from '@/@types/common'

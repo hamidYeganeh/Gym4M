@@ -1,4 +1,8 @@
 import { DocumentsService } from './service/documents.service.js';
+import {
+  BusinessApplicationsController,
+  AdminBusinessApplicationsController,
+} from './business-applications.controller.js';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { MediaModule } from '../media/media.module.js';
@@ -10,7 +14,13 @@ import { SlotsService } from './service/slots.service.js';
 import { DiscoveryService } from './service/discovery.service.js';
 @Module({
   imports: [AuthModule, MediaModule],
-  controllers: [AdminController, BusinessController, DiscoveryController],
+  controllers: [
+    BusinessApplicationsController,
+    AdminBusinessApplicationsController,
+    AdminController,
+    BusinessController,
+    DiscoveryController,
+  ],
   providers: [DocumentsService, ClubsService, SlotsService, DiscoveryService],
 })
 export class BusinessesModule {}

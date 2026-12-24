@@ -1,6 +1,6 @@
 import classNames from '@/utils/classNames'
 import Badge from '@repo/ui/kit/Badge'
-import { PiBellDuotone } from 'react-icons/pi'
+import { PiBellDuotone } from "@repo/icons"
 
 const NotificationToggle = ({
     className,

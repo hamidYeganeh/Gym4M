@@ -4,7 +4,7 @@ import {
   TbChevronUp,
   TbChevronRight,
   TbChevronLeft,
-} from "react-icons/tb";
+} from "@repo/icons";
 import type { CommonProps } from "../@types/common";
 import type { Placement } from "@floating-ui/react";
 import type { ReactNode, HTMLProps, Ref } from "react";

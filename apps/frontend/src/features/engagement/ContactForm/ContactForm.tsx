@@ -1,3 +1,4 @@
+import Input from "@repo/ui/kit/Input";
 import KitSelect from "@/components/shared/KitSelect";
 import { Controller as SelectController } from "react-hook-form";
 import { useForm } from "react-hook-form";
@@ -29,7 +30,7 @@ export function ContactForm({ club, busy, save, record }: Props) {
         <>
           <label>
             نام مخاطب
-            <input
+            <Input
               className={inputClass}
               maxLength={80}
               {...register("name")}
@@ -37,7 +38,7 @@ export function ContactForm({ club, busy, save, record }: Props) {
           </label>
           <label>
             شماره موبایل
-            <input
+            <Input
               className={inputClass}
               dir="ltr"
               type="tel"
@@ -70,11 +71,11 @@ export function ContactForm({ club, busy, save, record }: Props) {
       </label>
       <label>
         پیگیری بعدی (اختیاری)
-        <input type="date" className={inputClass} {...register("due")} />
+        <Input type="date" className={inputClass} {...register("due")} />
       </label>
       <label className="sm:col-span-2">
         یادداشت مشترک با مدیریت
-        <textarea
+        <Input textArea
           maxLength={800}
           className={inputClass}
           {...register("note")}

@@ -15,7 +15,7 @@ export default function ClubPages({
     portal === "admin" &&
     parts.length === 4 &&
     parts[1] === "clubs" &&
-    parts[3] === "slots"
+    ["slots", "bookings", "reviews"].includes(parts[3]!)
   )
     return (
       <ClubDetails
@@ -23,13 +23,18 @@ export default function ClubPages({
         portal={portal}
         id={parts[2]!}
         owner={parts[0]}
-        initial={9}
+        initial={9 + ["slots", "bookings", "reviews"].indexOf(parts[3]!)}
       />
     );
   const [id, action] = parts;
   if (
     parts.length > 2 ||
     (action && !["edit", "slots", "bookings"].includes(action))
+  )
+    notFound();
+  if (
+    portal === "admin" &&
+    [id, action].some((x) => x === "slots" || x === "bookings")
   )
     notFound();
   if (!id || ["requests", "map", "trash"].includes(id))

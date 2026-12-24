@@ -1,10 +1,8 @@
 "use client";
+import Records from "@/components/shared/Records";
+import { DailyBars } from "@/features/portal/Charts";
 import KitSelect from "@/components/shared/KitSelect";
-import {
-  ListTools,
-  useRouteValue,
-  useOrder,
-} from "@/features/portal/ListTools";
+import { ListTools, useRouteValue } from "@/features/portal/ListTools";
 import DailyCapacity from "@/features/businesses/DailyCapacity";
 import { useState } from "react";
 import Link from "next/link";
@@ -12,18 +10,22 @@ import Card from "@repo/ui/kit/Card";
 import { useClubs, useReport } from "@repo/api/businesses/businesses.hooks";
 import { button, filter, date } from "@/features/businesses/labels";
 import { StatusBadge } from "@/features/businesses/ClubList";
-import { TbBuilding, TbCalendarEvent, TbTicket, TbCoin } from "react-icons/tb";
+import { TbBuilding, TbCalendarEvent, TbTicket, TbCoin } from "@repo/icons";
 export default function ClubOverview() {
   const { list } = useClubs("business");
   const report = useReport("business");
-  const [days, setDays] = useRouteValue<number>("days", 7);
+  const [range, setDays] = useRouteValue<number>("days", 7);
+  const days = [7, 14, 30].includes(range) ? range : 7;
   const [today] = useState(() =>
     Math.floor((Date.now() + 12600000) / 86400000),
   );
+  const [search, find] = useState("");
+  const [cell, focus] = useState<number>();
   const clubs = (list.data ?? []).filter((c) => c.status !== "trash");
   const bookings = (report.data ?? []).filter(
     (b) =>
       !b.cancelled &&
+      Math.floor((Date.parse(b.date) + 12600000) / 86400000) <= today &&
       today - Math.floor((Date.parse(b.date) + 12600000) / 86400000) < days,
   );
   const chart = Array.from({ length: days }, (_, i) => {
@@ -38,11 +40,41 @@ export default function ClubOverview() {
       ).length,
     };
   });
-  const max = Math.max(1, ...chart.map((d) => d.value));
+
+  const matches = (value: string) => value.includes(search.trim());
+  const weekly = chart.slice(-7);
+  const scheduled = bookings.filter((b) => matches(b.customer + " " + b.club));
+  const buckets = Array.from({ length: 21 }, (_, i) =>
+    scheduled.filter((b) => {
+      const t = Date.parse(b.date) + 12600000;
+      return (
+        Math.floor(t / 86400000) === today - 6 + (i % 7) &&
+        Math.floor(new Date(t).getUTCHours() / 8) === Math.floor(i / 7)
+      );
+    }),
+  );
+  const maximum = Math.max(1, ...buckets.map((b) => b.length));
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 rounded-3xl bg-gray-100 dark:bg-gray-950 p-3 lg:p-6">
+      <div className="flex flex-wrap gap-3 justify-between items-center">
+        <input
+          type="search"
+          className="min-w-0 max-w-full border-b py-3 bg-transparent text-xl"
+          placeholder="جستجوی باشگاه یا مشتری…"
+          value={search}
+          onChange={(e) => {
+            find(e.target.value);
+            focus(undefined);
+          }}
+        />
+        <div className="flex gap-4 rounded-full bg-white dark:bg-gray-900 p-3">
+          <Link href="/business/clubs">باشگاه‌ها</Link>
+          <Link href="/business/clubs/bookings">رزروها</Link>
+          <Link href="/business/clubs/slots">سانس‌ها</Link>
+        </div>
+      </div>
       <div className="flex gap-3 flex-wrap items-center">
-        <h3 className="me-auto">عملکرد باشگاه‌ها</h3>
+        <h3 className="me-auto text-lg sm:text-2xl">عملکرد باشگاه‌ها</h3>
         <ListTools>
           <KitSelect
             className={filter}
@@ -61,14 +93,12 @@ export default function ClubOverview() {
           افزودن باشگاه
         </Link>
       </div>
-      {list.data && (
-        <DailyCapacity clubs={list.data} href="/business/clubs/bookings" />
-      )}
+
       {list.isError || report.isError ? (
         <p role="alert">دریافت گزارش انجام نشد.</p>
       ) : (
         <>
-          <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
             {(
               [
                 ["باشگاه‌ها", clubs.length, TbBuilding, "bg-sky-200"],
@@ -103,39 +133,105 @@ export default function ClubOverview() {
               </Card>
             ))}
           </div>
-          <div className="grid xl:grid-cols-[2fr_1fr] gap-5">
-            <Card>
-              <h5>روند رزروها</h5>
-              <div
-                dir="ltr"
-                className="h-60 mt-5 flex items-end justify-around border-b gap-1"
+          <div className="grid xl:grid-cols-[5fr_7fr] gap-4">
+            <div className="min-w-0">
+              {list.data && (
+                <DailyCapacity clubs={clubs} href="/business/clubs/bookings" />
+              )}
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Link
+                href="/business/clubs/slots"
+                className="rounded-3xl bg-primary text-gray-950 p-5 flex flex-col justify-between"
               >
-                {chart.map((d) => (
-                  <div
-                    key={d.label}
-                    title={d.label + " • " + d.value}
-                    className="flex-1 max-w-10 rounded-t-lg bg-blue-500 hover:bg-primary"
-                    style={{ height: Math.max(1, (95 * d.value) / max) + "%" }}
-                  />
+                <h5 className="text-inherit">مدیریت سانس‌ها ←</h5>
+                <span className="text-4xl">
+                  {clubs
+                    .reduce((n, c) => n + c.slots, 0)
+                    .toLocaleString("fa-IR")}
+                </span>
+                سانس پیش رو
+              </Link>
+              <Card>
+                <h5>آخرین مشتری‌ها</h5>
+                {scheduled.slice(0, 3).map((b) => (
+                  <Link
+                    className="block my-3"
+                    key={b.id}
+                    href={"/business/clubs/" + b.clubId + "/bookings"}
+                  >
+                    {b.customer} · {b.club}
+                  </Link>
                 ))}
-              </div>
-              <div dir="ltr" className="flex justify-between mt-3">
-                <span>{chart[0]?.label}</span>
-                <span>{chart.at(-1)?.label}</span>
-              </div>
+                {!scheduled.length && "رزروی یافت نشد"}
+              </Card>
+            </div>
+            <Card className="min-w-0">
+              <h5>روند رزروها</h5>
+              <DailyBars data={chart} series="رزرو" />
             </Card>
             <Card>
+              <h5>زمان ثبت رزروها · هفت روز اخیر</h5>
+              <div className="grid grid-cols-7 gap-1 my-4">
+                {weekly.map((d) => (
+                  <span className="text-xs text-center" key={d.label}>
+                    {d.label}
+                  </span>
+                ))}
+                {buckets.map((rows, i) => (
+                  <button
+                    key={i}
+                    aria-label={
+                      weekly[i % 7]?.label + " ساعت " + Math.floor(i / 7) * 8
+                    }
+                    onClick={() => focus(i === cell ? undefined : i)}
+                    className={
+                      "rounded-full aspect-square max-w-12 w-full mx-auto border border-dashed " +
+                      (cell === i ? "ring-2 ring-primary" : "")
+                    }
+                    style={{
+                      background: rows.length
+                        ? "color-mix(in srgb,var(--primary) " +
+                          (20 + (70 * rows.length) / maximum) +
+                          "%,transparent)"
+                        : undefined,
+                    }}
+                  >
+                    {rows.length.toLocaleString("fa-IR")}
+                  </button>
+                ))}
+              </div>
+              <p>
+                {cell == null
+                  ? "ردیف‌ها از بالا · ۰ تا ۸، ۸ تا ۱۶، ۱۶ تا ۲۴"
+                  : weekly[cell % 7]?.label +
+                    " · ساعت " +
+                    Math.floor(cell / 7) * 8 +
+                    " تا " +
+                    (Math.floor(cell / 7) + 1) * 8 +
+                    " · " +
+                    buckets[cell]?.length +
+                    " رزرو"}
+              </p>
+            </Card>
+          </div>
+          <div className="grid gap-5">
+            <Card>
               <h5 className="mb-4">باشگاه‌های من</h5>
-              {clubs.slice(0, 5).map((c) => (
-                <Link
-                  className="flex items-center justify-between py-4 border-b"
-                  key={c.id}
-                  href={"/business/clubs/" + c.id}
-                >
-                  {c.profile.name}
-                  <StatusBadge status={c.status} />
-                </Link>
-              ))}
+              <Records
+                rows={clubs.filter((c) => matches(c.profile.name)).slice(0, 5)}
+                fields={[
+                  [
+                    "باشگاه",
+                    (c) => (
+                      <Link href={"/business/clubs/" + c.id}>
+                        {c.profile.name}
+                      </Link>
+                    ),
+                  ],
+                  ["وضعیت", (c) => <StatusBadge status={c.status} />],
+                ]}
+              />
               <Link
                 className="inline-block mt-5 text-blue-500"
                 href="/business/clubs"
@@ -149,19 +245,25 @@ export default function ClubOverview() {
               <h5>آخرین رزروها</h5>
               <Link href="/business/clubs/slots">مدیریت سانس‌ها</Link>
             </div>
-            {!bookings.length && <p>رزروی در این بازه ثبت نشده است.</p>}
-            {bookings.slice(0, 7).map((b) => (
-              <Link
-                className="grid sm:grid-cols-4 gap-2 py-4 border-b"
-                key={b.id}
-                href={"/business/clubs/" + b.clubId + "/bookings"}
-              >
-                <strong>{b.customer}</strong>
-                <span>{b.club}</span>
-                <span>{date(b.date)}</span>
-                <span>{b.amount.toLocaleString("fa-IR")} تومان</span>
-              </Link>
-            ))}
+            <Records
+              rows={(cell == null ? scheduled : (buckets[cell] ?? [])).slice(
+                0,
+                7,
+              )}
+              fields={[
+                [
+                  "مشتری",
+                  (r) => (
+                    <Link href={"/business/clubs/" + r.clubId + "/bookings"}>
+                      {r.customer}
+                    </Link>
+                  ),
+                ],
+                ["باشگاه", (r) => r.club],
+                ["تاریخ", (r) => date(r.date)],
+                ["مبلغ (تومان)", (r) => r.amount.toLocaleString("fa-IR")],
+              ]}
+            />
           </Card>
         </>
       )}

@@ -9,7 +9,8 @@ import { downloadRows } from "../businesses/download";
 import { resourcesClient } from "@repo/api/resources/resources.client";
 import ResourceGroups from "@/features/portal/ResourceGroups";
 import Switcher from "@repo/ui/kit/Switcher";
-import { TbDotsVertical, TbPhoto } from "react-icons/tb";
+import Accordion from "@repo/ui/Accordion";
+import { Icon, isIconName, TbPhoto } from "@repo/icons";
 import Tag from "@repo/ui/kit/Tag";
 import Drawer from "@repo/ui/kit/Drawer";
 import {
@@ -18,7 +19,7 @@ import {
   TbTrash,
   TbFileSpreadsheet,
   TbArrowRight,
-} from "react-icons/tb";
+} from "@repo/icons";
 import Link from "next/link";
 import { useState } from "react";
 import { useSession } from "@repo/api/auth/auth.hooks";
@@ -38,9 +39,11 @@ import { resourceUrl } from "@repo/api/resources/resources.endpoints";
 import { mediaUrl } from "@repo/api/media/media.endpoints";
 import Container from "@/components/shared/Container";
 import AdaptiveCard from "@/components/shared/AdaptiveCard";
+import RowActions from "@/components/shared/RowActions";
 import DataTable from "@/components/shared/DataTable";
 import Button from "@repo/ui/kit/Button";
 import Input from "@repo/ui/kit/Input";
+import { actions } from "./actions";
 import { ResourceForm } from "./ResourceForm/ResourceForm";
 export default function Resources({
   portal,
@@ -66,7 +69,17 @@ export default function Resources({
     isActive: active ? active === "yes" : undefined,
   };
   async function exportResources() {
-    const lines = [["name", "description", "parentId", "iconName", "وضعیت"]];
+    const lines = [
+      [
+        "name",
+        "description",
+        "parentId",
+        "iconName",
+        "latitude",
+        "longitude",
+        "وضعیت",
+      ],
+    ];
     const controller = new AbortController();
     for (let page = 1; ; page++) {
       const batch = await resourcesClient.list(
@@ -81,6 +94,8 @@ export default function Resources({
           row.description ?? "",
           row.parentId ?? "",
           row.iconName ?? "",
+          String(row.latitude ?? ""),
+          String(row.longitude ?? ""),
           row.isActive ? "فعال" : "غیرفعال",
         ]);
       if (!batch.data.length || lines.length - 1 >= batch.meta.total) break;
@@ -92,6 +107,39 @@ export default function Resources({
   const write = useWrite(portal, kind);
   const sheet = useSeed(portal, kind);
   const history = useHistory(portal, user, kind, edit?.id ?? "");
+  const [selection, select] = useState<{ scope: string; ids: string[] }>({
+    scope: "",
+    ids: [],
+  });
+  const scope = JSON.stringify([user, portal, kind, filters]);
+  const pending = write.isPending ? write.variables : undefined;
+  const affected = (id: string) =>
+    pending?.id === id || pending?.ids?.includes(id);
+  const rows = (query.data?.data ?? []).flatMap((row) => {
+    if (!affected(row.id)) return [row];
+    if (pending?.action === "activate" || pending?.action === "deactivate")
+      return [{ ...row, isActive: pending.action === "activate" }];
+    return [];
+  });
+  const selected = (query.data?.data ?? [])
+    .filter(
+      (r) =>
+        selection.scope === scope &&
+        selection.ids.includes(r.id) &&
+        (portal !== "business" || r.owner),
+    )
+    .map((r) => r.id);
+  function bulk(action: "activate" | "deactivate" | "delete" | "restore") {
+    if (
+      action === "delete" &&
+      !confirm("انتقال موارد انتخاب‌شده به زباله‌دان؟")
+    )
+      return;
+    write.mutate(
+      { ids: selected, action },
+      { onSuccess: () => select({ scope, ids: [] }) },
+    );
+  }
   function act(id: string, action: Mutation["action"]) {
     if (
       action.includes("delete") &&
@@ -108,6 +156,15 @@ export default function Resources({
     return (
       <div className="space-y-6">
         <h3>اطلاعات پایه</h3>
+        <Button loading={sheet.isPending} onClick={() => sheet.mutate(true)}>
+          افزودن داده‌های اولیه همه منابع
+        </Button>
+        {sheet.isError && <p role="alert">افزودن اطلاعات انجام نشد</p>}
+        {sheet.isSuccess && (
+          <p role="status">
+            {sheet.data.count.toLocaleString("fa-IR")} مورد جدید اضافه شد
+          </p>
+        )}
         <ResourceGroups portal={portal} />
       </div>
     );
@@ -124,7 +181,7 @@ export default function Resources({
           </div>
           {kind && (
             <>
-              <div className="flex flex-wrap gap-3">
+              <div className="resource-tools flex items-center gap-2">
                 <ListTools download={exportResources}>
                   <div className="grow">
                     <Input
@@ -162,16 +219,30 @@ export default function Resources({
                 </Button>
                 {!trash && (
                   <Button
-                    loading={sheet.isPending}
+                    loading={sheet.isPending && !sheet.variables}
+                    disabled={sheet.isPending || write.isPending}
                     onClick={() =>
-                      sheet.mutate(undefined, {
+                      sheet.mutate(false, {
                         onSuccess: () => set({ ...paging, page: 1 }),
                       })
                     }
                   >
                     افزودن داده‌های اولیه
                   </Button>
-                )}{" "}
+                )}
+                {!trash && (
+                  <Button
+                    loading={sheet.isPending && sheet.variables}
+                    disabled={sheet.isPending || write.isPending}
+                    onClick={() =>
+                      sheet.mutate(true, {
+                        onSuccess: () => set({ ...paging, page: 1 }),
+                      })
+                    }
+                  >
+                    افزودن داده‌های اولیه همه منابع
+                  </Button>
+                )}
                 {!filters.trash && (
                   <Button
                     icon={<TbPlus />}
@@ -199,15 +270,29 @@ export default function Resources({
               >
                 <div dir="rtl" className="space-y-4">
                   {edit && (
-                    <details>
-                      <summary>تاریخچه تغییرات</summary>
-                      {history.data?.map((h, i) => (
-                        <p key={i}>
-                          {new Date(h.created_at).toLocaleString("fa-IR")} ·{" "}
-                          {h.record.name} · {h.action}
-                        </p>
-                      ))}
-                    </details>
+                    <Accordion title="تاریخچه تغییرات">
+                      {history.isPending && <p role="status">در حال دریافت…</p>}
+                      {history.isError && (
+                        <p role="alert">دریافت تاریخچه ممکن نشد.</p>
+                      )}
+                      {history.data?.length === 0 && (
+                        <p>تغییری ثبت نشده است.</p>
+                      )}
+                      <div className="max-h-60 overflow-y-auto">
+                        {history.data?.map((h, i) => (
+                          <p
+                            key={i}
+                            className="flex flex-wrap gap-2 items-center justify-between py-2 border-b border-gray-400/20"
+                          >
+                            <b>{actions[h.action] ?? h.action}</b>
+                            <span>{h.record.name}</span>
+                            <time className="text-xs">
+                              {new Date(h.created_at).toLocaleString("fa-IR")}
+                            </time>
+                          </p>
+                        ))}
+                      </div>
+                    </Accordion>
                   )}
                   {edit !== undefined && (
                     <ResourceForm
@@ -226,8 +311,64 @@ export default function Resources({
                   عملیات انجام نشد. وضعیت دسترسی و وابستگی‌ها را بررسی کنید.
                 </p>
               )}
-              <div className="resources-table">
+              <div dir="rtl" className="resources-table">
+                {selected.length > 0 && (
+                  <div className="flex flex-wrap gap-2 items-center mb-3">
+                    <span>
+                      {selected.length.toLocaleString("fa-IR")} انتخاب شده
+                    </span>
+                    {(trash
+                      ? (["restore"] as const)
+                      : (["activate", "deactivate", "delete"] as const)
+                    ).map((action) => (
+                      <Button
+                        key={action}
+                        disabled={write.isPending || sheet.isPending}
+                        loading={pending?.action === action && !!pending.ids}
+                        onClick={() => bulk(action)}
+                      >
+                        {
+                          {
+                            activate: "فعال‌سازی",
+                            deactivate: "غیرفعال‌سازی",
+                            delete: "انتقال به زباله‌دان",
+                            restore: "بازیابی",
+                          }[action]
+                        }
+                      </Button>
+                    ))}
+                  </div>
+                )}
                 <DataTable<Resource>
+                  key={scope}
+                  selectable
+                  canSelect={(r) => portal !== "business" || !!r.owner}
+                  checkboxChecked={(r) => selected.includes(r.id)}
+                  indeterminateCheckboxChecked={(items) =>
+                    items.some((r) => r.getCanSelect()) &&
+                    items.every(
+                      (r) =>
+                        !r.getCanSelect() || selected.includes(r.original.id),
+                    )
+                  }
+                  onCheckBoxChange={(checked, r) =>
+                    select({
+                      scope,
+                      ids: checked
+                        ? [...selected, r.id]
+                        : selected.filter((id) => id !== r.id),
+                    })
+                  }
+                  onIndeterminateCheckBoxChange={(checked, items) =>
+                    select({
+                      scope,
+                      ids: checked
+                        ? items
+                            .filter((r) => r.getCanSelect())
+                            .map((r) => r.original.id)
+                        : [],
+                    })
+                  }
                   onSort={({ key, order }) =>
                     set({
                       ...paging,
@@ -236,8 +377,8 @@ export default function Resources({
                       sortOrder: order || "asc",
                     })
                   }
-                  data={query.isFetching ? [] : (query.data?.data ?? [])}
-                  loading={query.isPending || query.isFetching}
+                  data={rows}
+                  loading={query.isPending}
                   noData={!query.data?.data.length}
                   pagingData={{
                     pageIndex: filters.page,
@@ -258,6 +399,7 @@ export default function Resources({
                           <Switcher
                             aria-label={"وضعیت " + r.name}
                             checked={r.isActive}
+                            isLoading={!!affected(r.id)}
                             disabled={
                               write.isPending ||
                               (portal === "business" && !r.owner)
@@ -275,7 +417,11 @@ export default function Resources({
                         <div className="flex gap-3 items-center">
                           {!r.imageId ? (
                             <span className="grid place-items-center size-10 shrink-0 border rounded-xl">
-                              <TbPhoto size={20} />
+                              {isIconName(r.iconName) ? (
+                                <Icon name={r.iconName} size={24} />
+                              ) : (
+                                <TbPhoto size={20} />
+                              )}
                             </span>
                           ) : (
                             <img
@@ -284,9 +430,9 @@ export default function Resources({
                               src={mediaUrl(portal, r.imageId, "preview")}
                             />
                           )}
-                          <div className="truncate">
+                          <div className="min-w-0 flex-1">
                             <Link
-                              className="font-bold hover:text-primary"
+                              className="block font-bold heading-text hover:text-primary break-words"
                               href={
                                 "/" + portal + "/resources/" + kind + "/" + r.id
                               }
@@ -316,67 +462,42 @@ export default function Resources({
                       ),
                     },
                     {
-                      header: "عملیات",
+                      id: "actions",
+                      header: "",
+                      enableSorting: false,
                       cell: ({ row: { original: r } }) =>
                         portal === "business" && !r.owner ? (
                           "سراسری"
                         ) : (
-                          <>
+                          <RowActions
+                            label={"عملیات " + r.name}
+                            disabled={write.isPending || sheet.isPending}
+                            loading={!!affected(r.id)}
+                          >
                             <Button
-                              size="sm"
+                              className="w-full"
                               variant="plain"
-                              aria-label={"عملیات " + r.name}
-                              popoverTarget={"actions-" + r.id}
-                              icon={<TbDotsVertical />}
-                              onClick={(e) => {
-                                const box =
-                                  e.currentTarget.getBoundingClientRect();
-                                const m = document.getElementById(
-                                  "actions-" + r.id,
-                                )!;
-                                m.style.left =
-                                  Math.max(
-                                    8,
-                                    Math.min(window.innerWidth - 164, box.left),
-                                  ) + "px";
-                                m.style.top =
-                                  (box.bottom + 110 > window.innerHeight
-                                    ? box.top - 108
-                                    : box.bottom) + "px";
-                              }}
-                            />
-                            <div
-                              popover="auto"
-                              dir="rtl"
-                              id={"actions-" + r.id}
-                              className="resource-menu rounded-xl p-2 w-36 bg-white dark:bg-gray-800"
-                              onClick={(e) => e.currentTarget.hidePopover()}
+                              size="sm"
+                              onClick={() =>
+                                filters.trash ? act(r.id, "restore") : open(r)
+                              }
                             >
-                              <Button
-                                className="w-full"
-                                variant="plain"
-                                size="sm"
-                                onClick={() =>
-                                  filters.trash ? act(r.id, "restore") : open(r)
-                                }
-                              >
-                                {filters.trash ? "بازیابی" : "ویرایش"}
-                              </Button>
-                              <Button
-                                className="w-full !text-red-500"
-                                variant="plain"
-                                size="sm"
-                                onClick={() =>
-                                  act(
-                                    r.id,
-                                    filters.trash ? "hard-delete" : "delete",
-                                  )
-                                }
-                              >
-                                {filters.trash ? "حذف دائمی" : "حذف"}
-                              </Button>
-                            </div>
-                          </>
+                              {filters.trash ? "بازیابی" : "ویرایش"}
+                            </Button>
+                            <Button
+                              className="w-full !text-red-500"
+                              variant="plain"
+                              size="sm"
+                              onClick={() =>
+                                act(
+                                  r.id,
+                                  filters.trash ? "hard-delete" : "delete",
+                                )
+                              }
+                            >
+                              {filters.trash ? "حذف دائمی" : "حذف"}
+                            </Button>
+                          </RowActions>
                         ),
                     },
                   ]}

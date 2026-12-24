@@ -75,7 +75,7 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly sms: AuthSms,
   ) {}
-  private async limit(
+  async limit(
     client: PoolClient,
     key: string,
     period: number,
@@ -280,6 +280,8 @@ export class AuthService {
         ).rows[0];
       }
       if (!user) return false;
+      await client.query("UPDATE role_requests SET user_id=$1 WHERE user_id IS NULL AND phone_number=$2 AND role='business' AND status='pending'",[user.id,user.phone_number]);
+      await client.query("UPDATE account_notifications n SET user_id=$1 FROM role_requests r WHERE n.id=r.id AND n.user_id IS NULL AND r.phone_number=$2",[user.id,user.phone_number]);
       if (newPassword !== undefined) {
         await this.replacePassword(client, user.id, newPassword);
         return true;

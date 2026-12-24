@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 import localizedFormat from "dayjs/plugin/localizedFormat";
 import { Input } from "../Input";
 import useMergedRef from "../hooks/useMergeRef";
-import { HiOutlineCalendar } from "react-icons/hi";
+import { HiOutlineCalendar } from "@repo/icons";
 import CloseButton from "../CloseButton";
 import type { CommonProps, TypeAttributes } from "../@types/common";
 import type {

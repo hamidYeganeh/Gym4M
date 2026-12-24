@@ -14,7 +14,7 @@ export default function People({ club }: { club?: Detail }) {
     status: "active",
   });
   const [names, remember] = useState<Record<string, string>>({});
-  const { control } = useFormContext<Fields>();
+  const { control, setValue } = useFormContext<Fields>();
   const options =
     data?.items.map((u) => ({
       value: u.id,
@@ -44,6 +44,7 @@ export default function People({ club }: { club?: Detail }) {
             onChange={(v) => {
               if (v) {
                 remember({ ...names, [v.value]: v.label });
+                if (field.value !== v.value) setValue("branchIds", []);
                 field.onChange(v.value);
               }
             }}
@@ -72,7 +73,7 @@ export default function People({ club }: { club?: Detail }) {
           />
         )}
       />
-      <p>
+      <p role="note" className="text-xs leading-6 rounded-xl bg-sky-500/10 p-3">
         فقط حساب‌های فعال دارای نقش کسب‌وکار قابل انتخاب هستند. برای فعال‌سازی
         این نقش، درخواست کاربر را در بخش درخواست‌های نقش بررسی کنید.
       </p>

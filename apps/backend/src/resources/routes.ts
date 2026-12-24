@@ -26,7 +26,7 @@ export class ResourcesRoutes {
     r: SignedRequest,
     kind = r.params.domain + '/' + r.params.feature,
   ) {
-    if (!kinds.has(kind)) throw new NotFoundException();
+    if (!kinds.has(kind) || (this.business && kind.endsWith("-documents"))) throw new NotFoundException();
     return {
       kind,
       actor: r.actor.id,
@@ -48,6 +48,9 @@ export class ResourcesRoutes {
   }
   @Get(':domain/:feature/export') export(@Req() r: SignedRequest) {
     return this.sheets.export(this.scope(r));
+  }
+  @Post('seed-all') seedAll(@Req() r: SignedRequest) {
+    return this.service.seed(this.scope(r, 'locations/province'), true);
   }
   @Post(':domain/:feature/seed') seed(@Req() r: SignedRequest) {
     return this.service.seed(this.scope(r));

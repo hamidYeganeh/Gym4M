@@ -4,7 +4,7 @@ import {
   HiOutlineChevronDoubleLeft,
   HiOutlineDotsHorizontal,
   HiChevronDoubleRight,
-} from "react-icons/hi";
+} from "@repo/icons";
 
 const PAGER_COUNT = 7;
 

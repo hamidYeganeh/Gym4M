@@ -1,8 +1,9 @@
+import { ProgressRing } from "@/features/portal/Charts";
 import { ProgressTrackerWidget } from "./CapacityWidgets";
 import Link from "next/link";
 import Card from "@repo/ui/kit/Card";
 import type { Club } from "@repo/api/businesses/businesses.dto";
-import { TbCalendarEvent, TbArrowLeft } from "react-icons/tb";
+import { TbCalendarEvent, TbArrowLeft } from "@repo/icons";
 export default function DailyCapacity({
   clubs,
   href,
@@ -26,16 +27,15 @@ export default function DailyCapacity({
     <Card className="daily-widget">
       <div className="flex justify-between gap-4 flex-wrap items-center">
         <h5 className="flex items-center gap-2">
-          <span
-            className="grid place-items-center size-16 rounded-full"
-            style={{ border: "4px solid var(--primary)" }}
-          >
-            <span className="grid place-items-center size-13 bg-white dark:bg-gray-900 rounded-full text-sm">
-              {totals.capacity
+          <ProgressRing
+            size={64}
+            value={occupied * 100}
+            label={
+              totals.capacity
                 ? occupied.toLocaleString("fa-IR", { style: "percent" })
-                : "—"}
-            </span>
-          </span>{" "}
+                : "—"
+            }
+          />
           ظرفیت امروز
         </h5>
         <Link className="inline-flex items-center gap-2 font-bold" href={href}>

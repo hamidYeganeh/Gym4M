@@ -16,6 +16,7 @@ export function SignIn({
       {complete && <p role="status">{t.done}</p>}
       <SignInForm role={role} />
       <nav className="mt-6 flex flex-col gap-3 text-center font-semibold text-primary">
+        {role==="business" && <Link href="/business">درخواست همکاری با جیم‌فورمی</Link>}
         <Link href={"/" + role + "/auth/forgot-password"}>
           {t["forgot-password"]}
         </Link>

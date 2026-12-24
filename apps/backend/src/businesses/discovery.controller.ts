@@ -18,6 +18,9 @@ export class DiscoveryController {
     private discovery: DiscoveryService,
     private slots: SlotsService,
   ) {}
+  @Get('coach/:id') coach(@Param('id', ParseUUIDPipe) id: string) {
+    return this.discovery.coach(id);
+  }
   @Get('club') list(@Query() q: unknown) {
     return this.discovery.list(q);
   }
@@ -43,6 +46,24 @@ export class DiscoveryController {
     @Body() body: unknown,
   ) {
     return this.slots.reserve(r.actor.id, id, slot, body);
+  }
+  @Get('workout/:plan')
+  @RequireRole('user')
+  @Header('Cache-Control', 'private, no-store')
+  readWorkout(
+    @Req() r: SignedRequest,
+    @Param('plan', ParseUUIDPipe) plan: string,
+  ) {
+    return this.slots.workout(r.actor.id, plan);
+  }
+  @Post('workout/:plan')
+  @RequireRole('user')
+  saveWorkout(
+    @Req() r: SignedRequest,
+    @Param('plan', ParseUUIDPipe) plan: string,
+    @Body() body: unknown,
+  ) {
+    return this.slots.workout(r.actor.id, plan, body ?? null);
   }
   @Get('bookings')
   @Header('Cache-Control', 'no-store')

@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { HiChevronLeft } from "react-icons/hi";
+import { HiChevronLeft } from "@repo/icons";
 import type { CommonProps } from "../@types/common";
 import type { MouseEvent } from "react";
 

@@ -44,3 +44,12 @@ export function useReservations(user: string) {
   const cancel = useMutation({ mutationFn: api.cancel, onSuccess });
   return { bookings, reserve, cancel };
 }
+
+export function useTrainer(id: string) {
+  return useQuery({
+    queryKey: ["discovery", "trainer", id],
+    queryFn: () => api.coach(id),
+    enabled: !!id,
+    retry: false,
+  });
+}

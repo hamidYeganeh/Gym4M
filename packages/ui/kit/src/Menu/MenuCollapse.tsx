@@ -4,8 +4,8 @@ import { CollapseContextProvider } from "./context/collapseContext";
 import classNames from "classnames";
 import { motion } from "framer-motion";
 import MenuContext from "./context/menuContext";
-import { TbChevronDown } from "react-icons/tb";
-import { PiDotOutlineFill } from "react-icons/pi";
+import { TbChevronDown } from "@repo/icons";
+import { PiDotOutlineFill } from "@repo/icons";
 import type { CommonProps } from "../@types/common";
 import type { ReactNode, MouseEvent } from "react";
 

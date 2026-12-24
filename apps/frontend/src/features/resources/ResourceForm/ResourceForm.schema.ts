@@ -1,3 +1,4 @@
+import { resourceParents } from "@repo/api/resources/resources.dto";
 import { z } from "zod";
 export const schema = z.object({
   name: z
@@ -18,7 +19,7 @@ export const forResource = (kind: string) =>
   schema
     .refine(
       (v) =>
-        kind !== "locations/city" ||
+        !kind.startsWith("locations/") ||
         (!v.latitude && !v.longitude) ||
         Boolean(
           v.latitude &&
@@ -31,10 +32,7 @@ export const forResource = (kind: string) =>
         message: "عرض و طول جغرافیایی را با هم و در بازه معتبر وارد کنید",
       },
     )
-    .refine(
-      (v) =>
-        !kind.startsWith("locations/") ||
-        kind === "locations/province" ||
-        !!v.parentId,
-      { path: ["parentId"], message: "محدوده بالادست را انتخاب کنید" },
-    );
+    .refine((v) => !resourceParents[kind] || !!v.parentId, {
+      path: ["parentId"],
+      message: "گزینه والد را انتخاب کنید",
+    });

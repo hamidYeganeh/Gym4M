@@ -1,4 +1,5 @@
 "use client";
+import Records from "@/components/shared/Records";
 import { useState } from "react";
 import { paymentLabels } from "@/features/businesses/paymentLabels";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import {
   TbReceipt,
   TbMessage,
   TbShield,
-} from "react-icons/tb";
+} from "@repo/icons";
 import { mediaUrl } from "@repo/api/media/media.endpoints";
 import {
   useUserDetails,
@@ -120,14 +121,15 @@ function Billing({ user }: { user: Profile }) {
       <div className="flex gap-3 items-center rounded-xl border p-5">
         <TbReceipt size={26} />
         {user.bookings.length ? (
-          <div>
-            {user.bookings.map((b, i) => (
-              <p className="py-2" key={i}>
-                {b.name} • {date(b.date)} • {b.price.toLocaleString("fa-IR")}{" "}
-                تومان • {paymentLabels[b.payment]}
-              </p>
-            ))}
-          </div>
+          <Records
+            rows={user.bookings}
+            fields={[
+              ["نام", (b) => b.name],
+              ["تاریخ", (b) => date(b.date)],
+              ["مبلغ (تومان)", (b) => b.price.toLocaleString("fa-IR")],
+              ["پرداخت", (b) => paymentLabels[b.payment]],
+            ]}
+          />
         ) : (
           "رزروی ثبت نشده است."
         )}
@@ -267,36 +269,51 @@ function Related({ user, tab }: { user: Profile; tab: number }) {
   return (
     <div className="space-y-4 mt-5">
       {tab === 2 &&
-        (user.clubs.length
-          ? user.clubs.map((c) => (
-              <Link
-                className="block p-4 border rounded-xl"
-                href={"/admin/businesses/" + c.id}
-                key={c.id}
-              >
-                {c.name}
-              </Link>
-            ))
-          : "باشگاهی ثبت نشده است.")}
+        (user.clubs.length ? (
+          <Records
+            rows={user.clubs}
+            fields={[
+              [
+                "باشگاه",
+                (c) => <Link href={"/admin/businesses/" + c.id}>{c.name}</Link>,
+              ],
+            ]}
+          />
+        ) : (
+          "باشگاهی ثبت نشده است."
+        ))}
       {tab === 3 &&
-        (user.bookings.length
-          ? user.bookings.map((b, i) => (
-              <p className="border p-4 rounded-xl" key={i}>
-                {b.name} • {date(b.date)} •{" "}
-                {b.cancelled
-                  ? "لغو شده"
-                  : b.price.toLocaleString("fa-IR") + " تومان"}
-              </p>
-            ))
-          : "رزروی ثبت نشده است.")}
+        (user.bookings.length ? (
+          <Records
+            rows={user.bookings}
+            fields={[
+              ["باشگاه", (b) => b.name],
+              ["تاریخ", (b) => date(b.date)],
+              [
+                "مبلغ",
+                (b) =>
+                  b.cancelled
+                    ? "لغو شده"
+                    : b.price.toLocaleString("fa-IR") + " تومان",
+              ],
+            ]}
+          />
+        ) : (
+          "رزروی ثبت نشده است."
+        ))}
       {tab === 4 &&
-        (user.sessions.length
-          ? user.sessions.map((s, i) => (
-              <p className="border p-4 rounded-xl" key={i}>
-                {s.portal} • {s.device} • {date(s.date)}
-              </p>
-            ))
-          : "نشست فعالی وجود ندارد.")}
+        (user.sessions.length ? (
+          <Records
+            rows={user.sessions}
+            fields={[
+              ["پنل", (s) => s.portal],
+              ["دستگاه", (s) => s.device],
+              ["زمان", (s) => date(s.date)],
+            ]}
+          />
+        ) : (
+          "نشست فعالی وجود ندارد."
+        ))}
       {tab === 5 && (
         <>
           <UserRoles roles={user.roles} />

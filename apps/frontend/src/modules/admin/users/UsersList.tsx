@@ -1,16 +1,9 @@
 "use client";
 import KitSelect from "@/components/shared/KitSelect";
-import { usePermissions } from "@repo/api/users/users.hooks";
+import { useUserAction, usePermissions } from "@repo/api/users/users.hooks";
 import Link from "next/link";
 import { useState } from "react";
-import {
-  TbCloudDownload,
-  TbEye,
-  TbPencil,
-  TbSearch,
-  TbUserPlus,
-  TbFilter,
-} from "react-icons/tb";
+import { TbEye, TbPencil, TbSearch, TbUserPlus } from "@repo/icons";
 import Input from "@repo/ui/kit/Input";
 import Button from "@repo/ui/kit/Button";
 import Card from "@repo/ui/kit/Card";
@@ -18,11 +11,7 @@ import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
 import type { UserSummary, UsersFilters } from "@repo/api/users/users.dto";
 import { UserIdentity, roleNames } from "./UserIdentity";
 import { useUsersList } from "./useUsersList";
-import {
-  ListTools,
-  useRouteValue,
-  useOrder,
-} from "@/features/portal/ListTools";
+import { ListTools } from "@/features/portal/ListTools";
 import { usersClient } from "@repo/api/users/users.client";
 import { downloadUsers } from "./downloadUsers";
 const userColumns = (edit: boolean): ColumnDef<UserSummary>[] => [
@@ -99,6 +88,32 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
   const rows = query.data?.items ?? [];
   const chosen = rows.filter((row) => selected.includes(row.id));
 
+  const mutation = useUserAction();
+  const [busy, setBusy] = useState(false);
+  const [message, report] = useState("");
+  async function apply(action: "block" | "unblock" | "restore") {
+    const targets = chosen.filter(
+      (x) =>
+        !x.roles.includes("admin") &&
+        (trash || x.blocked === (action === "unblock")),
+    );
+    if (!targets.length || !confirm("تغییر وضعیت " + targets.length + " حساب؟"))
+      return;
+    setBusy(true);
+    const failed: string[] = [];
+    for (const row of targets) {
+      try {
+        await mutation.mutateAsync({ id: row.id, action });
+      } catch {
+        failed.push(row.id);
+      }
+    }
+    setSelected(failed);
+    setBusy(false);
+    report(
+      "موفق " + (targets.length - failed.length) + " • ناموفق " + failed.length,
+    );
+  }
   function update(v: Partial<UsersFilters>) {
     setSelected([]);
     changeFilters(trash ? { ...v, status: "trash" } : v);
@@ -172,19 +187,20 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
               </option>
             ))}
           </KitSelect>
-          <KitSelect
-            className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
-            hidden={trash}
-            aria-label="وضعیت"
-            value={filters.status ?? ""}
-            onChange={(e) =>
-              update({ status: e.target.value as UsersFilters["status"] })
-            }
-          >
-            <option value="">همه وضعیت‌ها</option>
-            <option value="active">فعال</option>
-            <option value="blocked">مسدود</option>
-          </KitSelect>
+          {!trash && (
+            <KitSelect
+              className="rounded-xl p-3 bg-gray-100 dark:bg-gray-800"
+              aria-label="وضعیت"
+              value={filters.status ?? ""}
+              onChange={(e) =>
+                update({ status: e.target.value as UsersFilters["status"] })
+              }
+            >
+              <option value="">همه وضعیت‌ها</option>
+              <option value="active">فعال</option>
+              <option value="blocked">مسدود</option>
+            </KitSelect>
+          )}
           <Button onClick={() => update({ status: "", role: "" })}>
             پاک کردن فیلترها
           </Button>
@@ -196,13 +212,40 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
           </p>
         ) : (
           <div className="overflow-auto whitespace-nowrap">
+            {message && <p role="status">{message}</p>}
+            {chosen.length > 0 &&
+              can(trash ? "users.restore" : "users.block") && (
+                <div className="flex gap-2 items-center mb-4">
+                  {chosen.length} انتخاب شده{" "}
+                  {trash ? (
+                    <Button loading={busy} onClick={() => apply("restore")}>
+                      بازیابی
+                    </Button>
+                  ) : (
+                    <>
+                      <Button disabled={busy} onClick={() => apply("block")}>
+                        مسدودسازی
+                      </Button>
+                      <Button disabled={busy} onClick={() => apply("unblock")}>
+                        رفع مسدودی
+                      </Button>
+                    </>
+                  )}
+                  {busy && "در حال ثبت…"}
+                </div>
+              )}
             <DataTable
+              key={JSON.stringify(filters)}
+              canSelect={(row) => !busy && !row.roles.includes("admin")}
               columns={userColumns(can("users.edit"))}
               data={rows}
               selectable
               checkboxChecked={(row) => selected.includes(row.id)}
               indeterminateCheckboxChecked={() =>
-                !!rows.length && chosen.length === rows.length
+                !!chosen.length &&
+                rows.every(
+                  (r) => r.roles.includes("admin") || selected.includes(r.id),
+                )
               }
               onCheckBoxChange={(on, row) =>
                 setSelected((ids) =>
@@ -210,7 +253,13 @@ export default function UsersList({ trash = false }: { trash?: boolean }) {
                 )
               }
               onIndeterminateCheckBoxChange={(on) =>
-                setSelected(on ? rows.map((r) => r.id) : [])
+                setSelected(
+                  on
+                    ? rows
+                        .filter((r) => !r.roles.includes("admin"))
+                        .map((r) => r.id)
+                    : [],
+                )
               }
               loading={query.isPending}
               noData={query.data?.total === 0}

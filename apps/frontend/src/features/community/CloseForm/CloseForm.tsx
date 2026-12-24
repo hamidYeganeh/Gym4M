@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,7 +22,7 @@ export function CloseForm(props: FormProps) {
     >
       <label className="min-w-0">
         روز تعطیلی
-        <input className={inputClass} type="date" {...register("day")} />
+        <Input className={inputClass} type="date" {...register("day")} />
         <span className="block text-red-500">{errors.day?.message}</span>
       </label>
     </FormShell>

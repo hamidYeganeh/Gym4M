@@ -1,7 +1,7 @@
 import Button from "../Button";
 import classNames from "../utils/classNames";
 import { useCarousel } from "./context";
-import { HiChevronLeft } from "react-icons/hi";
+import { HiChevronLeft } from "@repo/icons";
 import type { ComponentPropsWithoutRef } from "react";
 
 export type CarouselPreviousProps = Omit<

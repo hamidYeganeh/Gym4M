@@ -1,4 +1,5 @@
 "use client";
+import Input from "@repo/ui/kit/Input";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormShell, inputClass, type FormProps } from "../FormShell";
@@ -21,7 +22,7 @@ export function PriceForm(props: FormProps) {
     >
       <label className="min-w-0">
         از ساعت
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("start", { valueAsNumber: true })}
@@ -30,7 +31,7 @@ export function PriceForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         تا ساعت (غیرشامل)
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("end", { valueAsNumber: true })}
@@ -39,7 +40,7 @@ export function PriceForm(props: FormProps) {
       </label>
       <label className="min-w-0">
         قیمت به تومان
-        <input
+        <Input
           className={inputClass}
           type="number"
           {...register("price", { valueAsNumber: true })}

@@ -8,8 +8,8 @@ import navigationIcon from '@/modules/admin/configs/navigation-icon.config'
 import navigation from '@/modules/admin/configs/navigation.config'
 import { useAuth } from '@/modules/admin/auth'
 import useTranslation from '@/hooks/useTranslation'
-import { HiOutlineSearch, HiChevronRight } from 'react-icons/hi'
-import { PiMagnifyingGlassDuotone } from 'react-icons/pi'
+import { HiOutlineSearch, HiChevronRight } from "@repo/icons"
+import { PiMagnifyingGlassDuotone } from "@repo/icons"
 import Link from 'next/link'
 import Highlighter from 'react-highlight-words'
 

@@ -1,5 +1,5 @@
 import classNames from '@/utils/classNames'
-import { TbChevronRight, TbChevronDown } from 'react-icons/tb'
+import { TbChevronRight, TbChevronDown } from "@repo/icons"
 import type { Task } from 'gantt-task-react'
 import type { ReactNode } from 'react'
 

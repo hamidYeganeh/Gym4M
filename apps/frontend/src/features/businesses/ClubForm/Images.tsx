@@ -1,5 +1,5 @@
-import Upload from "@repo/ui/kit/Upload";
-import { TbPhotoPlus } from "react-icons/tb";
+import { FileUploadCard } from "@/components/ui/file-upload-card";
+
 import { useDocuments } from "@repo/api/businesses/businesses.hooks";
 import { useController, useFormContext } from "react-hook-form";
 import { useMedia } from "@repo/api/media/media.hooks";
@@ -12,40 +12,66 @@ import type { Detail, Portal } from "@repo/api/businesses/businesses.dto";
 import type { Fields } from "./ClubForm.types";
 import Avatar from "@repo/ui/kit/Avatar";
 export default function Images({
+  requirement,
   name,
   label,
   portal,
   club,
   busy,
 }: {
+  requirement?: string;
   name: "gallery" | "logo" | "cover" | "documents";
   label: string;
   portal: Portal;
   club?: Detail;
   busy: (n: number) => void;
 }) {
-  const { control } = useFormContext<Fields>();
+  const { control, getValues, setValue, watch } = useFormContext<Fields>();
   const { field } = useController({ control, name });
   const media = useMedia(portal, "");
   const docs = useDocuments(portal);
   const upload = name === "documents" ? docs : media.upload;
   const multi = name === "gallery" || name === "documents";
+  const assigned = watch("documentFiles");
   const ids = Array.isArray(field.value)
     ? field.value
     : field.value
       ? [field.value]
       : [];
+  const displayed =
+    name !== "documents"
+      ? ids
+      : ids.filter((id) =>
+          requirement
+            ? assigned[requirement] === id
+            : !Object.values(assigned).includes(id),
+        );
+  function update(next: string[]) {
+    const files = getValues("documentFiles");
+    if (requirement) {
+      const updated = { ...files };
+      if (next[0]) updated[requirement] = next[0];
+      else delete updated[requirement];
+      setValue("documentFiles", updated, { shouldDirty: true });
+    }
+    const previous = getValues("documents").filter(
+      (id) => !displayed.includes(id),
+    );
+    field.onChange([...new Set([...previous, ...next])]);
+  }
   return (
     <div className="rounded-xl bg-gray-100 dark:bg-gray-800 p-5 space-y-4">
       <h6>{label}</h6>
       <div className="flex gap-4 flex-wrap">
-        {ids.map((id) => (
+        {displayed.map((id) => (
           <button
             type="button"
             key={id}
             disabled={upload.isPending}
             onClick={() =>
-              field.onChange(multi ? ids.filter((x) => x !== id) : null)
+              name === "documents"
+                ? update(displayed.filter((x) => x !== id))
+                : field.onChange(multi ? ids.filter((x) => x !== id) : null)
             }
           >
             <Avatar
@@ -69,36 +95,33 @@ export default function Images({
           </button>
         ))}
       </div>
-      <Upload
+      <FileUploadCard
         key={upload.submittedAt}
-        draggable
-        showList={false}
-        multiple={multi}
+        multiple={multi && !requirement}
         accept="image/jpeg,image/png,image/webp"
         disabled={upload.isPending}
-        onChange={(files) => {
+        onFilesChange={(files) => {
           if (!files.length) return;
           busy(1);
           upload
             .mutateAsync(files)
             .then((items) =>
-              field.onChange(
-                multi
-                  ? [...new Set([...ids, ...items.map((i) => i.id)])]
-                  : items[0]?.id,
-              ),
+              name === "documents"
+                ? update(
+                    requirement
+                      ? items.map((i) => i.id)
+                      : [...displayed, ...items.map((i) => i.id)],
+                  )
+                : field.onChange(
+                    multi
+                      ? [...new Set([...ids, ...items.map((i) => i.id)])]
+                      : items[0]?.id,
+                  ),
             )
             .catch(() => undefined)
             .finally(() => busy(-1));
         }}
-      >
-        <div className="py-8 px-3 text-center grid justify-items-center gap-3">
-          <TbPhotoPlus size={38} />
-          <b>تصویر را اینجا رها کنید</b>
-          <span className="text-primary">انتخاب از دستگاه</span>
-          <small>JPG · PNG · WEBP</small>
-        </div>
-      </Upload>
+      />
       {upload.isPending && <p>در حال بارگذاری…</p>}
       {upload.isError && <p role="alert">بارگذاری انجام نشد.</p>}
     </div>

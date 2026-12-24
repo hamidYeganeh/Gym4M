@@ -1,8 +1,10 @@
 "use client";
+import Records from "@/components/shared/Records";
+import Services from "../community/Services";
 import { useRouter } from "next/navigation";
 import ReceptionPanel from "./ReceptionPanel";
 import Link from "next/link";
-import { TbChevronLeft, TbChevronRight } from "react-icons/tb";
+import { TbChevronLeft, TbChevronRight } from "@repo/icons";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import Avatar from "@repo/ui/kit/Avatar";
 import Card from "@repo/ui/kit/Card";
@@ -133,6 +135,7 @@ export default function ClubDetails({
   const router = useRouter();
   const [tab, set] = useState(initial);
   const { detail, change, resources, writable } = useClubs(portal, id, true);
+  const { list } = useClubs(portal);
   const club = detail.data;
   if (owner && club && owner !== club.owner)
     return <p>باشگاه متعلق به این کسب‌وکار نیست.</p>;
@@ -187,7 +190,7 @@ export default function ClubDetails({
               {[
                 ["نوع مجموعه", p.type],
                 ["مالک", club.members.find((m) => m.id === club.owner)?.name],
-                ["تلفن", p.phone],
+                ["تلفن", p.phones?.join("، ") || p.phone],
                 [
                   "نشانی",
                   [p.province, p.city, p.district, p.neighborhood, p.address]
@@ -242,6 +245,7 @@ export default function ClubDetails({
               "فعالیت‌ها",
               "سانس‌ها",
               "رزروها",
+              "نظرات",
             ].map((s, i) => (
               <button
                 key={s}
@@ -252,14 +256,15 @@ export default function ClubDetails({
                 aria-controls="club-section"
                 aria-pressed={tab === i}
                 onClick={() =>
-                  admin && i === 9
+                  admin && i >= 9
                     ? router.push(
                         base(portal) +
                           "/" +
                           club.owner +
                           "/clubs/" +
                           id +
-                          "/slots",
+                          "/" +
+                          ["slots", "bookings", "reviews"][i - 9],
                       )
                     : set(i)
                 }
@@ -293,26 +298,48 @@ export default function ClubDetails({
                 )}
               </>
             )}
+            {tab === 1 && !!p.branchIds?.length && (
+              <Records
+                rows={p.branchIds}
+                fields={[
+                  [
+                    "شعبه",
+                    (id) =>
+                      list.data?.find((x) => x.id === id)?.profile.name ?? id,
+                  ],
+                ]}
+              />
+            )}
             {tab === 1 &&
-              (p.branches.length
-                ? p.branches.map((b, i) => (
-                    <Card key={i}>
-                      <h6>{b.name}</h6>
-                      {b.address}
-                    </Card>
-                  ))
-                : "شعبه‌ای ثبت نشده است.")}
-            {tab === 2 &&
-              club.members.map((m) => (
-                <Card key={m.id}>
-                  {m.name} •{" "}
-                  {m.id === club.owner
-                    ? "مالک"
-                    : m.reception
-                      ? "پذیرش"
-                      : "مدیر"}
-                </Card>
+              !p.branchIds?.length &&
+              (p.branches.length ? (
+                <Records
+                  rows={p.branches}
+                  fields={[
+                    ["شعبه", (b) => b.name],
+                    ["نشانی", (b) => b.address],
+                  ]}
+                />
+              ) : (
+                "شعبه‌ای ثبت نشده است."
               ))}
+            {tab === 2 && (
+              <Records
+                rows={club.members}
+                fields={[
+                  ["نام", (m) => m.name],
+                  [
+                    "نقش",
+                    (m) =>
+                      m.id === club.owner
+                        ? "مالک"
+                        : m.reception
+                          ? "پذیرش"
+                          : "مدیر",
+                  ],
+                ]}
+              />
+            )}
             {(tab === 3 || tab === 4) &&
               (["sports", "services", "facilities", "equipment"] as const)
                 .slice(tab === 3 ? 0 : 2, tab === 3 ? 2 : 4)
@@ -359,17 +386,18 @@ export default function ClubDetails({
                   "تصویری ثبت نشده است."}
               </div>
             )}
-            {tab === 8 &&
-              club.events.map((e, i) => (
-                <Card key={i}>
-                  <strong>
-                    {actions[e.action]} • {e.actor}
-                  </strong>
-                  <p>
-                    {date(e.date)} {e.reason}
-                  </p>
-                </Card>
-              ))}
+            {tab === 8 && (
+              <Records
+                rows={club.events}
+                fields={[
+                  ["رویداد", (e) => actions[e.action]],
+                  ["کاربر", (e) => e.actor],
+                  ["زمان", (e) => date(e.date)],
+                  ["دلیل", (e) => e.reason],
+                ]}
+              />
+            )}
+            {tab === 11 && <Services portal={portal} reviewClub={id} />}
             {tab === 9 && <Calendar id={id} portal={portal} />}
             {tab === 10 && (
               <ReceptionPanel portal={portal} club={club} writable={writable} />

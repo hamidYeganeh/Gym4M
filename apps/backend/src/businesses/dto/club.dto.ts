@@ -3,8 +3,10 @@ const short = z.string().trim().max(120);
 const ids = z.array(z.uuid()).max(60);
 export const profile = z.strictObject({
   name: short.min(1),
-  type: short,
+  type: z.string().trim().max(1000),
   phone: short,
+  phones: z.array(short.min(1)).max(10).optional(),
+  branchIds: ids.optional(),
   description: z.string().trim().max(3000),
   province: short,
   city: short,
@@ -36,6 +38,7 @@ export const profile = z.strictObject({
   cover: z.uuid().nullable(),
   gallery: ids,
   documents: ids,
+  documentFiles: z.record(z.uuid(), z.uuid()).optional(),
 });
 export const input = z.strictObject({
   profile,

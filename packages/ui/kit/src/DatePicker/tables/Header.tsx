@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { HiChevronRight, HiChevronLeft } from "react-icons/hi";
+import { HiChevronRight, HiChevronLeft } from "@repo/icons";
 import type { CommonProps } from "../../@types/common";
 
 export interface HeaderProps extends CommonProps {

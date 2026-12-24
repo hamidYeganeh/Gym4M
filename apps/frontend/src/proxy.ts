@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const destination =
-    state === "anonymous" && !isPublicAuth
+    state === "anonymous" && !isPublicAuth && path !== "/business"
       ? signIn
       : state === "setup" && path !== setPassword
         ? setPassword

@@ -1,4 +1,4 @@
-import { FaSort, FaSortUp, FaSortDown } from "react-icons/fa";
+import { FaSort, FaSortUp, FaSortDown } from "@repo/icons";
 import classNames from "../utils/classNames";
 
 export type SorterProps = {

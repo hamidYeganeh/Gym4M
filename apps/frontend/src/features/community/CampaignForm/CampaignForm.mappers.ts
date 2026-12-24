@@ -5,5 +5,5 @@ export function payload(
   club?: string,
   target?: string,
 ): Action {
-  return { action: "campaign", ...values };
+  return { action: "campaign", ...values,club:values.club||undefined };
 }

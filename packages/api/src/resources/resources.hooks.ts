@@ -10,7 +10,7 @@ export function useHistory(p: Portal, user: string, k: string, id: string) {
 export function useSeed(p: Portal, k: string) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: () => api.seed(p, k),
+    mutationFn: (all?: boolean) => api.seed(p, all ? "" : k),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["resources", p] }),
   });
 }
@@ -47,7 +47,8 @@ export function useParentOptions(p: Portal, user: string, k: string) {
 export function useWrite(p: Portal, k: string) {
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: (v: Mutation) => api.write(p, k, v),
+    mutationFn: (v: Mutation & { ids?: string[] }) =>
+      v.ids ? api.bulk(p, k, v.ids, v.action) : api.write(p, k, v),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["resources", p] }),
   });
 }

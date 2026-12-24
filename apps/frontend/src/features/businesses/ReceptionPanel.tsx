@@ -9,6 +9,7 @@ import { EngagementsWidget } from "./CapacityWidgets";
 import ActionDialog from "./ActionDialog";
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import Drawer from "@repo/ui/kit/Drawer";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
 import Input from "@repo/ui/kit/Input";
@@ -20,7 +21,7 @@ import {
   TbWallet,
   TbDoorEnter,
   TbTicket,
-} from "react-icons/tb";
+} from "@repo/icons";
 import type {
   Booking,
   Portal,
@@ -47,6 +48,7 @@ export default function ReceptionPanel({
 }) {
   const user = useSession(portal).data?.user.id;
   const { change } = useClubs(portal, club.id);
+  const [formOpen, setFormOpen] = useState(false);
   const [mode, set] = useState<"desk" | "staff" | "admit">("desk");
   const [query, search] = useRouteValue<string>("athlete", "");
   const [state, choose] = useRouteValue<string>("status", "");
@@ -86,7 +88,19 @@ export default function ReceptionPanel({
   const current = Math.min(page, Math.ceil(rows.length / size) || 1);
   const selected = club.bookings.find((b) => b.id === ticket);
   const columns: ColumnDef<Booking>[] = [
-    { header: "ورزشکار", accessorKey: "name" },
+    {
+      header: "ورزشکار",
+      accessorKey: "name",
+      cell: ({ row }) => (
+        <button
+          type="button"
+          className="font-bold text-primary cursor-pointer"
+          onClick={() => show(row.original.id)}
+        >
+          {row.original.name} · <bdi>{row.original.id.slice(0, 8)}</bdi>
+        </button>
+      ),
+    },
     {
       accessorKey: "starts",
       header: "زمان سانس",
@@ -235,40 +249,75 @@ export default function ReceptionPanel({
                   key={key}
                   variant={key === mode ? "solid" : "default"}
                   icon={<Icon />}
-                  onClick={() => set(key)}
+                  onClick={() => {
+                    set(key);
+                    setFormOpen(true);
+                  }}
                 >
                   {title}
                 </Button>
               ),
             )}
           </div>
-          {mode === "admit" && (
-            <p className="mb-4">
-              برای پذیرش بدون دوربین، از فیلترهای فهرست پایین نام ورزشکار را
-              پیدا کنید و «ثبت ورود» را بزنید.
-            </p>
-          )}
-          <ReceptionForm
-            key={mode}
-            club={club}
-            portal={portal}
-            action={mode === "staff" && !staff ? "desk" : mode}
-          />
+          <Drawer
+            title={modes.find(([key]) => key === mode)?.[1]}
+            isOpen={formOpen}
+            onClose={() => setFormOpen(false)}
+            onRequestClose={() => setFormOpen(false)}
+            placement="right"
+            width="min(560px,100vw)"
+          >
+            {mode === "admit" && (
+              <p className="mb-4">
+                برای پذیرش بدون دوربین، از فیلترهای فهرست پایین نام ورزشکار را
+                پیدا کنید و «ثبت ورود» را بزنید.
+              </p>
+            )}
+            <ReceptionForm
+              key={mode}
+              club={club}
+              portal={portal}
+              action={mode === "staff" && !staff ? "desk" : mode}
+            />
+          </Drawer>
         </Card>
       )}
-      {selected?.ticket && !selected.admitted && (
-        <Card>
-          <div className="flex flex-wrap gap-5 items-center">
-            <QRCodeSVG value={selected.ticket} marginSize={4} />
-            <div>
-              <h5>{selected.name}</h5>
-              <p>{date(selected.starts)}</p>
-              <code className="break-all">{selected.ticket}</code>
+      <Drawer
+        title="جزئیات رزرو"
+        isOpen={!!selected}
+        onClose={() => show("")}
+        onRequestClose={() => show("")}
+      >
+        {selected && (
+          <div className="space-y-6">
+            <div className="bg-primary/10 rounded-2xl p-5 space-y-3">
+              <h4>{selected.name}</h4>
+              <b>{status(selected)}</b>
+              <p dir="ltr" className="text-xs break-all">
+                {selected.id}
+              </p>
             </div>
-            <Button onClick={() => show("")}>بستن بلیت</Button>
+            <dl className="divide-y">
+              {[
+                ["زمان سانس", date(selected.starts)],
+                ["ورود", selected.admitted ? date(selected.admitted) : "—"],
+                ["مبلغ (تومان)", selected.price.toLocaleString("fa-IR")],
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4 py-4">
+                  <dt>{label}</dt>
+                  <dd className="font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {selected.ticket && !selected.cancelled && !selected.admitted && (
+              <div className="reception-ticket grid justify-items-center gap-4">
+                <QRCodeSVG value={selected.ticket} marginSize={4} />
+                <code className="break-all">{selected.ticket}</code>
+              </div>
+            )}
           </div>
-        </Card>
-      )}
+        )}
+      </Drawer>
       <Card>
         <div className="flex gap-3 flex-wrap items-center justify-between mb-4">
           <h4>فهرست رزروها</h4>

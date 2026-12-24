@@ -3,7 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Media, MediaAction } from "@repo/api/media/media.dto";
 import Input from "@repo/ui/kit/Input";
 import Button from "@repo/ui/kit/Button";
-import Dialog from "@repo/ui/kit/Dialog";
+import Drawer from "@repo/ui/kit/Drawer";
+
 import { schema } from "./MediaForm.schema";
 import { payload } from "./MediaForm.mappers";
 export default function MediaForm({
@@ -28,13 +29,19 @@ export default function MediaForm({
     defaultValues: { description: item.description ?? "" },
   });
   return (
-    <Dialog isOpen onClose={close} onRequestClose={close}>
+    <Drawer
+      placement="right"
+      width="min(540px,100vw)"
+      title="ویرایش شرح تصویر"
+      isOpen
+      onClose={close}
+      onRequestClose={close}
+    >
       <form
         dir="rtl"
         className="grid gap-5"
         onSubmit={handleSubmit((v) => save(payload(item.id, v)))}
       >
-        <h4>ویرایش شرح تصویر</h4>
         <label className="grid gap-2 break-all">
           {item.name}
           <Input textArea {...register("description")} />
@@ -51,6 +58,6 @@ export default function MediaForm({
           </Button>
         </div>
       </form>
-    </Dialog>
+    </Drawer>
   );
 }

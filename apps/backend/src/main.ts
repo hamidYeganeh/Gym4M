@@ -4,12 +4,14 @@ import { loadEnvFile } from 'node:process';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
-import { monitorRequest } from './operations/request-monitor.js';
+import { DatabaseService } from "./database/service/database.service.js";
+import { monitorRequest, auditWrites } from './operations/request-monitor.js';
 
 async function bootstrap() {
   if (existsSync('.env')) loadEnvFile();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.use(monitorRequest);
+  app.use(auditWrites(app.get(DatabaseService)));
   if (process.env.AUTH_TRUST_PROXY) {
     app.set('trust proxy', process.env.AUTH_TRUST_PROXY);
   }

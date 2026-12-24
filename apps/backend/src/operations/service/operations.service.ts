@@ -44,7 +44,7 @@ SELECT t.*,coalesce(tr.coaches,0) coaches FROM totals t LEFT JOIN trainers tr ON
       await this.db.database().query(
         `WITH events AS (
 SELECT 'a'||id AS key,actor,action,subject,created_at,details FROM activity
-UNION ALL SELECT 'r'||event_id,actor,action,resource_id,created_at,jsonb_build_object('name',record->>'name','kind',record->>'kind') FROM resource_events)
+UNION ALL SELECT 'r'||event_id,actor,action,resource_id,created_at,jsonb_build_object('name',record->>'name','kind',record->>'kind','response',jsonb_build_object('id',resource_id,'active',record->'active','version',record->'version','parent',record->'parent','deletedAt',record->'deleted_at')) FROM resource_events)
 SELECT e.*,concat_ws(' ',u.firstname,u.lastname) AS person,count(*) OVER()::int AS total FROM events e LEFT JOIN auth_users u ON u.id=e.actor
 WHERE $1='' OR strpos(lower(concat_ws(' ',u.firstname,u.lastname,e.subject,e.actor,e.action,e.details::text)),lower($1))>0
 ORDER BY e.created_at DESC,e.key DESC LIMIT 20 OFFSET $2`,

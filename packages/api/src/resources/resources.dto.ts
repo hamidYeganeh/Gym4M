@@ -23,6 +23,8 @@ export const categories: Record<string, string> = {
   "admissions/genders": "پذیرش / جنسیت",
   "admissions/age-groups": "پذیرش / سن",
   "admissions/requirements": "پذیرش / الزامات",
+  "admissions/business-documents":"پذیرش / مدارک الزامی باشگاه",
+  "coaching/coach-documents":"مربیگری / مدارک الزامی مربی",
   "admissions/documents": "پذیرش / مدارک",
   "admissions/restrictions": "پذیرش / محدودیت",
   "booking/models": "رزرو / مدل",
@@ -88,4 +90,14 @@ export type ResourceDetails = Resource & {
   updatedAt: string;
   parent: Pick<Related, "kind" | "name" | "id"> | null;
   children: Related[];
+};
+
+export const resourceParents: Record<string, string> = {
+  "locations/city": "locations/province",
+  "locations/districts": "locations/city",
+  "locations/neighborhoods": "locations/districts",
+  "locations/service-areas": "locations/city",
+  "sports/disciplines": "sports/categories",
+  "equipment/items": "equipment/categories",
+  "facilities/amenities": "facilities/amenity-categories",
 };

@@ -1,10 +1,7 @@
 "use client";
+import Drawer from "@repo/ui/kit/Drawer";
 import KitSelect from "@/components/shared/KitSelect";
-import {
-  ListTools,
-  useRouteValue,
-  useOrder,
-} from "@/features/portal/ListTools";
+import { ListTools, useRouteValue } from "@/features/portal/ListTools";
 import { useEffect, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGrid from "@fullcalendar/daygrid";
@@ -24,7 +21,7 @@ import {
   TbChevronRight,
   TbPlus,
   TbCalendarRepeat,
-} from "react-icons/tb";
+} from "@repo/icons";
 import { date } from "./labels";
 import SlotSummary from "./SlotSummary";
 import PlanForm from "./PlanForm/PlanForm";
@@ -44,7 +41,18 @@ function persianMonth(d: Date) {
   while (Number(monthDay.format(end)) !== 1 && end < start + 31 * ms) end += ms;
   return { start: new Date(start), end: new Date(end) };
 }
-const views = { persian: { type: "dayGrid", visibleRange: persianMonth } };
+const views = {
+  persian: {
+    type: "dayGrid",
+    visibleRange: (date: Date) => {
+      const { start, end } = persianMonth(date);
+      return {
+        start: new Date(+start - ((start.getUTCDay() + 1) % 7) * ms),
+        end: new Date(+end + ((6 - end.getUTCDay() + 7) % 7) * ms),
+      };
+    },
+  },
+};
 const label = (d: Date) =>
   d.toLocaleDateString("fa-IR", {
     day: "numeric",
@@ -83,8 +91,11 @@ export default function Calendar({
     ) ?? [];
   const calendar = useRef<FullCalendar>(null);
   useEffect(() => {
-    const api = calendar.current?.getApi();
-    if (api && api.view.type !== view) api.changeView(view);
+    const frame = requestAnimationFrame(() => {
+      const api = calendar.current?.getApi();
+      if (api && api.view.type !== view) api.changeView(view);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [view, club?.id]);
   if (!club)
     return (
@@ -129,7 +140,7 @@ export default function Calendar({
     };
   }
   return (
-    <div className="space-y-5 min-w-0">
+    <div className="schedule-board space-y-5 min-w-0">
       {active && (
         <div className="flex flex-wrap gap-3">
           <Button
@@ -156,14 +167,14 @@ export default function Calendar({
         </p>
       )}
       {mode && active && (
-        <Card>
-          <button
-            type="button"
-            className="float-left cursor-pointer p-2"
-            onClick={() => open("")}
-          >
-            بستن ×
-          </button>
+        <Drawer
+          isOpen
+          placement="right"
+          width="min(760px,100vw)"
+          title={mode === "plan" ? "برنامه سانس‌ها" : "سانس تکی"}
+          onClose={() => open("")}
+          onRequestClose={() => open("")}
+        >
           {mode === "plan" ? (
             <PlanForm
               portal={portal}
@@ -192,7 +203,7 @@ export default function Calendar({
               }}
             />
           )}
-        </Card>
+        </Drawer>
       )}
       {slot && (
         <Card>
@@ -334,7 +345,7 @@ export default function Calendar({
             now={() => local(new Date().toISOString())}
             headerToolbar={false}
             firstDay={6}
-            height="auto"
+            height={view === "persian" ? "auto" : 620}
             allDaySlot={false}
             moreLinkContent={(info) =>
               "+" + info.num.toLocaleString("fa-IR") + " سانس دیگر"
@@ -348,8 +359,10 @@ export default function Calendar({
             scrollTime="07:00:00"
             slotMinTime="00:00:00"
             datesSet={({ view }) => {
-              const start = +view.currentStart,
-                end = +view.currentEnd;
+              const month = persianMonth(view.calendar.getDate());
+              const start =
+                  view.type === "persian" ? +month.start : +view.currentStart,
+                end = view.type === "persian" ? +month.end : +view.currentEnd;
               setPeriod((prev) =>
                 prev.start === start && prev.end === end
                   ? prev
@@ -357,7 +370,7 @@ export default function Calendar({
               );
               title(
                 view.type === "persian"
-                  ? view.currentStart.toLocaleDateString("fa-IR", {
+                  ? month.start.toLocaleDateString("fa-IR", {
                       month: "long",
                       year: "numeric",
                       timeZone: "UTC",

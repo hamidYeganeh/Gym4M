@@ -37,7 +37,7 @@ export type Action =
       count: number;
     }
   | ({ action: "offer"; club: string } & Promotion)
-  | ({ action: "campaign" } & Promotion)
+  | ({ action: "campaign";club?:string } & Promotion)
   | { action: "disable"; id: string; club?: string }
   | { action: "reply"; club: string; id: string; body: string }
   | { action: "close" | "open"; club: string; day: string }
@@ -56,6 +56,7 @@ export type Action =
   | { action: "credit"; phone: string; amount: number; receipt: string };
 export type Named = { id: string; name: string };
 export type Review = {
+  club?: string;
   status?: "pending" | "approved" | "rejected";
   author_name?: string;
   reviewer?: string;

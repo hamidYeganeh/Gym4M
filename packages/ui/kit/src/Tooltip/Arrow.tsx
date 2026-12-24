@@ -4,7 +4,7 @@ import {
   BsFillCaretLeftFill,
   BsFillCaretUpFill,
   BsFillCaretRightFill,
-} from "react-icons/bs";
+} from "@repo/icons";
 
 export type ArrowPlacement =
   | "top"

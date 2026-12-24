@@ -1,4 +1,4 @@
-import { VscFilePdf, VscFileZip, VscFile } from "react-icons/vsc";
+import { VscFilePdf, VscFileZip, VscFile } from "@repo/icons";
 import classNames from "../utils/classNames";
 import type { CommonProps } from "../@types/common";
 

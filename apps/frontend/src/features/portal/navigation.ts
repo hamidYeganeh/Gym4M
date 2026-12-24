@@ -25,7 +25,7 @@ import {
   TbKey,
   TbCategory,
   TbDatabase,
-} from "react-icons/tb";
+} from "@repo/icons";
 export const domains = [
   ["locations", "تقسیمات کشوری", TbMapPin],
   ["sports", "ورزش‌ها", TbBallFootball],
@@ -59,9 +59,6 @@ export function sections(p: Portal): { title: string; items: Item[] }[] {
             "tickets",
             "discount",
             "terms",
-            "reviews",
-            "credit",
-            "content",
             "access",
           ]
         : [
@@ -69,7 +66,6 @@ export function sections(p: Portal): { title: string; items: Item[] }[] {
             "team",
             "calendar",
             "discount",
-            "reviews",
             "terms",
             "tickets",
           ]
@@ -124,9 +120,8 @@ export function sections(p: Portal): { title: string; items: Item[] }[] {
         ? [
             ["/businesses", "باشگاه‌ها", TbBuilding],
             ["/businesses/create", "ایجاد باشگاه", TbBarbell],
+            ["/business-applications","درخواست همکاری",TbInbox],
             ["/businesses/requests", "بررسی درخواست‌ها", TbInbox],
-            ["/businesses/slots", "تقویم سانس‌ها", TbCalendarEvent],
-            ["/businesses/bookings", "رزرو و پذیرش", TbChecklist],
             ["/businesses/map", "نقشه باشگاه‌ها", TbMapPin],
             ["/businesses/trash", "زباله‌دان باشگاه‌ها", TbTrash],
           ]
@@ -160,10 +155,15 @@ export function sections(p: Portal): { title: string; items: Item[] }[] {
               ["/operations/roles", "نقش‌ها و مجوزها", TbShieldCheck],
               ["/operations/activity", "گزارش فعالیت", TbHistory],
               ["/operations/settings", "تنظیمات عمومی", TbSettings],
-              ["/catalog", "کاتالوگ قدیمی", TbDatabase],
             ] as Item[],
           },
         ]
       : []),
   ];
+}
+
+export function matchesMenuTitle(title: string, term: string) {
+  const normalize = (value: string) =>
+    value.replaceAll("ي", "ی").replaceAll("ك", "ک").replace(/[\s‌]/g, "");
+  return normalize(title).includes(normalize(term));
 }

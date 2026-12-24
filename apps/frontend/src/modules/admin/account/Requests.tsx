@@ -1,4 +1,5 @@
 "use client";
+import Records from "@/components/shared/Records";
 import {
   ListTools,
   useRouteValue,
@@ -28,32 +29,40 @@ export default function Requests() {
         />
       </ListTools>
       {page.controls}
-      {q.isError
-        ? "دریافت ناموفق بود"
-        : q.isPending
-          ? "در حال دریافت…"
-          : !q.data.length
-            ? "درخواست بازی وجود ندارد."
-            : page.data.map((t) => (
-                <section
-                  className="max-w-xl space-y-3 rounded-xl border p-5"
-                  key={t.id}
+      {q.isError ? (
+        "دریافت ناموفق بود"
+      ) : q.isPending ? (
+        "در حال دریافت…"
+      ) : !q.data.length ? (
+        "درخواست بازی وجود ندارد."
+      ) : (
+        <Records
+          rows={page.data}
+          fields={[
+            [
+              "درخواست",
+              (t) => (
+                <Link
+                  className="text-primary"
+                  href={"/admin/users/" + t.user_id}
                 >
-                  <Link
-                    className="text-primary"
-                    href={"/admin/users/" + t.user_id}
-                  >
-                    {
-                      { export: "خروجی", correct: "اصلاح", delete: "حذف" }[
-                        t.kind
-                      ]
-                    }{" "}
-                    · مشاهده کاربر
-                  </Link>
-                  <p>{t.details}</p>
-                  <DecisionForm id={t.id} />
-                </section>
-              ))}
+                  {{ export: "خروجی", correct: "اصلاح", delete: "حذف" }[t.kind]}{" "}
+                  · مشاهده کاربر
+                </Link>
+              ),
+            ],
+            ["شرح", (t) => t.details],
+            [
+              "پاسخ",
+              (t) => (
+                <div className="min-w-56">
+                  <DecisionForm id={t.id} key={t.id} />
+                </div>
+              ),
+            ],
+          ]}
+        />
+      )}
     </main>
   );
 }

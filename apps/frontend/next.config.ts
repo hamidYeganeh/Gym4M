@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       "account",
       "admin/users",
       "admin/businesses",
+      "business-applications",
+      "admin/business-applications",
       "business/businesses",
       "discovery",
       "payments",

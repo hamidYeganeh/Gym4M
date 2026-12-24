@@ -1,6 +1,2 @@
-import { requireUserManagement } from "@/modules/admin/auth/requireAdminSession";
-import Catalog from "@/modules/admin/catalog/Catalog";
-export default async function Page() {
-  await requireUserManagement();
-  return <Catalog />;
-}
+import {redirect} from "next/navigation";
+export default function Page(){redirect("/admin/resources")}

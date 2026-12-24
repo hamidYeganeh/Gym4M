@@ -11,7 +11,8 @@ const names: Record<string, string> = {
   neighborhoods: 'تجریش|نیاوران',
   'service-areas': 'شمال تهران|مرکز تهران',
   'sports/categories': 'ورزش‌های گروهی|ورزش‌های انفرادی',
-  disciplines: 'فوتبال|والیبال|بسکتبال',
+  disciplines:
+    'فوتبال|والیبال|بسکتبال|بدمینتون|بدنسازی|بوکس|تنیس|دوچرخه‌سواری|شنا|پیلاتس|کشتی|یوگا',
   levels: 'مبتدی|متوسط|حرفه‌ای',
   'sports/specialties': 'استقامتی|قدرتی',
   attributes: 'سالنی|فضای باز',
@@ -19,10 +20,10 @@ const names: Record<string, string> = {
   'space-types': 'سالن|زمین چمن',
   'service-types': 'تمرین خصوصی|کلاس گروهی',
   'amenity-categories': 'رفاهی|بهداشتی',
-  amenities: 'پارکینگ|کمد',
+  amenities: 'پارکینگ|کمد|دوش|دسترسی ویلچر',
   accessibility: 'رمپ|آسانسور',
   'equipment/categories': 'وزنه آزاد|هوازی',
-  items: 'دمبل|هالتر|کتل‌بل',
+  items: 'دمبل|هالتر|کتل‌بل|تردمیل|دوچرخه ثابت|تشک|کش ورزشی|نیمکت|طناب',
   brands: 'Technogym|Life Fitness',
   units: 'عدد|جفت|دستگاه',
   statuses: 'سالم|در حال تعمیر',
@@ -50,6 +51,10 @@ const names: Record<string, string> = {
 export function defaults(
   kind: string,
 ): { name: string; parent: string | null }[] {
+  if (kind === 'admissions/business-documents')
+    return [{ name: 'مجوز فعالیت باشگاه', parent: null }];
+  if (kind === 'coaching/coach-documents')
+    return [{ name: 'کارت مربیگری', parent: null }];
   if (kind === 'locations/province')
     return provinces.map((p) => ({ name: p.name.trim(), parent: null }));
   if (kind === 'locations/city')
@@ -68,5 +73,16 @@ export function defaults(
   const key = kind.split('/')[1];
   return (names[kind] ?? names[key])
     .split('|')
-    .map((name) => ({ name, parent: parent[key] ?? null }));
+    .map((name) => ({
+      name,
+      parent:
+        key === 'disciplines' &&
+        !['فوتبال', 'والیبال', 'بسکتبال'].includes(name)
+          ? 'ورزش‌های انفرادی'
+          : key === 'items' && ['تردمیل', 'دوچرخه ثابت', 'طناب'].includes(name)
+            ? 'هوازی'
+            : key === 'amenities' && name === 'دوش'
+              ? 'بهداشتی'
+              : (parent[key] ?? null),
+    }));
 }

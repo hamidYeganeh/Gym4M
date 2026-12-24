@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { quote } from './quote.js';
 import { deskAction } from './reception.js';
 import { reception } from '../dto/reception.dto.js';
@@ -20,6 +21,60 @@ export class SlotsService {
     private db: DatabaseService,
     private clubs: ClubsService,
   ) {}
+  async workout(user: string, plan: string, body?: unknown) {
+    return this.db.transaction(async (c) => {
+      const access = await c.query(
+        `SELECT p.body,(now() AT TIME ZONE 'Asia/Tehran')::date::text AS today FROM coaching_plans p WHERE p.id=$1 AND (p.athlete=$2 OR (p.coach=$2 AND EXISTS(SELECT 1 FROM club_coaches m JOIN auth_users u ON u.id=m.coach WHERE m.coach=p.coach AND m.club=p.club AND 'coach'=ANY(u.roles) AND NOT u.blocked))) FOR UPDATE`,
+        [plan, user],
+      );
+      if (!access.rowCount) throw new NotFoundException();
+      const { today, body: description } = access.rows[0];
+      const current = (
+        await c.query(
+          'SELECT revision,entries,finished FROM workout_sessions WHERE plan=$1 AND training_day=$2',
+          [plan, today],
+        )
+      ).rows[0] ?? { revision: 0, entries: [], finished: false };
+      if (body === undefined) return { ...current, today, description };
+      const data = parse(
+        z.strictObject({
+          today: z.string(),
+          revision: z.int().nonnegative(),
+          finished: z.boolean(),
+          entries: z
+            .array(
+              z.strictObject({
+                exercise: z.string().trim().min(1).max(100),
+                kg: z.number().min(0).max(1000),
+                reps: z.int().min(1).max(1000),
+              }),
+            )
+            .min(1)
+            .max(200),
+        }),
+        body,
+      );
+      if (
+        data.today !== today ||
+        data.revision !== current.revision ||
+        data.entries.length < current.entries.length ||
+        (current.finished &&
+          (!data.finished || data.entries.length !== current.entries.length))
+      )
+        throw new ConflictException();
+      await c.query(
+        'INSERT INTO workout_sessions(plan,training_day,revision,entries,finished) VALUES($1,$2,$3,$4,$5) ON CONFLICT(plan,training_day) DO UPDATE SET revision=excluded.revision,entries=excluded.entries,finished=excluded.finished',
+        [
+          plan,
+          today,
+          data.revision + 1,
+          JSON.stringify(data.entries),
+          data.finished,
+        ],
+      );
+      return { ...data, description, revision: data.revision + 1 };
+    });
+  }
   reception(a: Actor, id: string, body: unknown) {
     const input = parse(reception, body);
     return this.db.transaction(async (c) => {

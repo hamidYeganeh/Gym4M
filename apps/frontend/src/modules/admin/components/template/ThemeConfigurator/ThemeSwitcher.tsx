@@ -1,5 +1,5 @@
 import classNames from '@/utils/classNames'
-import { TbCheck } from 'react-icons/tb'
+import { TbCheck } from "@repo/icons"
 import presetThemeSchemaConfig from '@/modules/admin/configs/preset-theme-schema.config'
 import { useThemeStore } from '@/modules/admin/store/themeStore'
 

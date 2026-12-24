@@ -1,5 +1,5 @@
 import classNames from '@/utils/classNames'
-import { HiArrowUp, HiArrowDown } from 'react-icons/hi'
+import { HiArrowUp, HiArrowDown } from "@repo/icons"
 import type { ReactNode, Ref } from 'react'
 
 type GrowShrinkTagProps = {

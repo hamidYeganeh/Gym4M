@@ -1,4 +1,4 @@
-import { HiX } from "react-icons/hi";
+import { HiX } from "@repo/icons";
 import classNames from "classnames";
 import type { CommonProps } from "../@types/common";
 import type { MouseEvent, ButtonHTMLAttributes, Ref } from "react";

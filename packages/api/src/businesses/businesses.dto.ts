@@ -2,7 +2,7 @@ export type Portal = "admin" | "business";
 export type Profile = {
   name: string;
   type: string;
-  phone: string;
+  phone: string; phones?:string[];branchIds?:string[];
   description: string;
   province: string;
   city: string;
@@ -21,7 +21,7 @@ export type Profile = {
   logo: string | null;
   cover: string | null;
   gallery: string[];
-  documents: string[];
+  documents: string[];documentFiles?:Record<string,string>;
 };
 export type Status =
   | "draft"

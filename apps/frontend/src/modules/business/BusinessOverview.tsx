@@ -1,3 +1,6 @@
+import Records from "@/components/shared/Records";
+import Image from "next/image";
+import DashboardHeader from "@/features/portal/DashboardHeader";
 import ClubOverview from "./ClubOverview";
 import { useNotifications } from "@repo/api/notifications/notifications.hooks";
 import { date } from "@/features/businesses/labels";
@@ -9,10 +12,10 @@ import {
   TbChevronLeft,
   TbTrash,
   TbCategory,
-} from "react-icons/tb";
+} from "@repo/icons";
 import { useMedia } from "@repo/api/media/media.hooks";
 import { mediaUrl } from "@repo/api/media/media.endpoints";
-import Button from "@repo/ui/kit/Button";
+
 import Avatar from "@repo/ui/kit/Avatar";
 import AdaptiveCard from "@/components/shared/AdaptiveCard";
 import ResourceOverview from "@/features/portal/ResourceOverview";
@@ -28,19 +31,14 @@ export default function BusinessOverview({
   const mine = list.data?.filter((item) => item.owner === user);
   return (
     <main className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3>داشبورد کسب‌وکار</h3>
-          <p className="mt-2">
-            {name ? name + "، خوش آمدید" : "نمای کلی منابع و تصاویر"}
-          </p>
-        </div>
-        <Link href="/business/media">
-          <Button variant="solid" icon={<TbUpload />}>
-            بارگذاری تصویر
-          </Button>
-        </Link>
-      </div>
+      <DashboardHeader portal="business" name={name} />
+      <Link
+        href="/business?apply=1"
+        className="inline-flex items-center gap-2 font-semibold text-primary"
+      >
+        ثبت درخواست همکاری
+      </Link>
+      <ClubOverview />
       <AdaptiveCard>
         <details>
           <summary className="cursor-pointer font-semibold">
@@ -53,23 +51,21 @@ export default function BusinessOverview({
           ) : inbox.isPending ? (
             "در حال دریافت…"
           ) : inbox.data.length ? (
-            <ul className="mt-3 max-h-72 overflow-y-auto divide-y">
-              {inbox.data.map((item) => (
-                <li
-                  className="flex flex-wrap justify-between gap-2 py-3"
-                  key={item.id}
-                >
-                  <span className="break-words min-w-0">{item.message}</span>
-                  <small>{date(item.createdAt)}</small>
-                </li>
-              ))}
-            </ul>
+            <div className="max-h-72 overflow-auto">
+              <Records
+                rows={inbox.data}
+                fields={[
+                  ["اعلان", (r) => r.message],
+                  ["زمان", (r) => date(r.createdAt)],
+                ]}
+              />
+            </div>
           ) : (
             "اعلانی ثبت نشده است."
           )}
         </details>
       </AdaptiveCard>
-      <ClubOverview />
+
       <ResourceOverview portal="business" />
       <div className="grid gap-6 xl:grid-cols-3 items-start">
         <AdaptiveCard>
@@ -99,8 +95,11 @@ export default function BusinessOverview({
         <AdaptiveCard className="xl:col-span-2">
           <div className="flex items-center justify-between gap-3 mb-5">
             <h5>آخرین تصاویر من</h5>
-            <Link href="/business/media" className="text-primary">
-              مشاهده همه
+            <Link
+              href="/business/media"
+              className="text-primary flex items-center gap-2"
+            >
+              <TbUpload aria-hidden /> مدیریت و بارگذاری
             </Link>
           </div>
           {mine?.length ? (
@@ -111,10 +110,13 @@ export default function BusinessOverview({
                   href={"/business/media/" + m.id}
                   className="min-w-0"
                 >
-                  <img
+                  <Image
+                    unoptimized
+                    width={480}
+                    height={270}
                     alt={m.name}
                     src={mediaUrl("business", m.id, "preview")}
-                    className="aspect-video rounded-xl object-cover w-full"
+                    className="aspect-video rounded-xl object-cover w-full h-auto"
                   />
                   <p className="mt-2 truncate">{m.name}</p>
                 </Link>

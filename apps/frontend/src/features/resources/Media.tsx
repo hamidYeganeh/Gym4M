@@ -1,6 +1,8 @@
 "use client";
+import Records from "@/components/shared/Records";
+import Image from "next/image";
 import { useState } from "react";
-import Upload from "@repo/ui/kit/Upload";
+import { FileUploadCard } from "@/components/ui/file-upload-card";
 import Segment from "@repo/ui/kit/Segment";
 import {
   ListTools,
@@ -14,7 +16,7 @@ import {
   TbCloudUpload,
   TbPhoto,
   TbSearch,
-} from "react-icons/tb";
+} from "@repo/icons";
 import MediaForm from "./MediaForm/MediaForm";
 import type { Media as MediaItem } from "@repo/api/media/media.dto";
 import Link from "next/link";
@@ -38,12 +40,52 @@ export default function Media({
   const [editing, setEditing] = useState<MediaItem>();
   const root = "/" + portal + "/media";
   const [error, warn] = useState(false);
-  const [layout, mode] = useState("grid");
+  const [layout, mode] = useState("list");
   const [term, search] = useRouteValue<string>("term", "");
   const visible = list.data?.filter(
     (m) =>
       (!id || m.id === id) && m.name.toLowerCase().includes(term.toLowerCase()),
   );
+  function actions(m: MediaItem) {
+    return (
+      <div className="flex flex-wrap gap-2 items-center">
+        {!trash && (
+          <a className="text-primary" href={mediaUrl(portal, m.id, "download")}>
+            دانلود
+          </a>
+        )}
+        {(portal === "admin" || m.owner) && (
+          <>
+            <Button
+              size="sm"
+              onClick={() => {
+                if (trash)
+                  return change.mutate({
+                    id: m.id,
+                    action: "restore",
+                  });
+                change.reset();
+                setEditing(m);
+              }}
+            >
+              {trash ? "بازیابی" : "ویرایش"}
+            </Button>
+            <button
+              onClick={() =>
+                confirm(trash ? "حذف دائمی؟" : "انتقال به زباله‌دان؟") &&
+                change.mutate({
+                  id: m.id,
+                  action: trash ? "hard-delete" : "delete",
+                })
+              }
+            >
+              {trash ? "حذف دائمی" : "حذف"}
+            </button>
+          </>
+        )}
+      </div>
+    );
+  }
   const page = usePagedList(visible ?? [], (m) => m.name, "media");
   function send(files: File[]) {
     if (!files?.length) return;
@@ -83,25 +125,13 @@ export default function Media({
           </Link>
         </div>
         {!trash && (
-          <Upload
+          <FileUploadCard
             key={upload.submittedAt}
             disabled={upload.isPending}
             accept="image/png,image/jpeg,image/webp"
             multiple
-            draggable
-            showList={false}
-            onChange={send}
-          >
-            <div className="grid justify-items-center gap-2 py-5">
-              <TbCloudUpload size={40} className="text-primary" />
-              <h6>
-                {upload.isPending
-                  ? "در حال بارگذاری…"
-                  : "تصاویر را اینجا رها کنید یا برای انتخاب کلیک کنید"}
-              </h6>
-              <span>تا ۵ تصویر، هر تصویر حداکثر ۱۰ مگابایت</span>
-            </div>
-          </Upload>
+            onFilesChange={send}
+          />
         )}
         <ListTools>
           <Input
@@ -127,84 +157,64 @@ export default function Media({
             عملیات ناموفق بود. حجم، نوع تصویر یا وابستگی‌ها را بررسی کنید.
           </p>
         )}
-        <div
-          className={
-            layout === "grid"
-              ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-              : "space-y-3"
-          }
-        >
-          {page.data.map((m) => (
-            <article
-              className={
-                layout === "grid"
-                  ? "rounded-xl border p-4 space-y-3"
-                  : "flex flex-wrap gap-4 items-center border-b p-3"
-              }
-              key={m.id}
-            >
-              {!trash && (
-                <Link href={root + "/" + m.id}>
-                  <img
-                    src={mediaUrl(portal, m.id, "preview")}
-                    alt={m.name}
-                    className={
-                      layout === "grid"
-                        ? "w-full aspect-video object-contain rounded-xl"
-                        : "size-14 object-cover rounded-xl"
-                    }
-                  />
-                </Link>
-              )}
-              <h6 className="truncate">{m.name}</h6>
-              <p>
-                {m.mime} · {Math.ceil(m.size / 1024)} KB
-              </p>
-              <p>{m.description}</p>
-              <div className="flex flex-wrap gap-2 items-center">
+        {layout === "list" ? (
+          <Records
+            rows={page.data}
+            fields={[
+              [
+                "فایل",
+                (m) =>
+                  trash ? (
+                    m.name
+                  ) : (
+                    <Link href={root + "/" + m.id} className="text-primary">
+                      {m.name}
+                    </Link>
+                  ),
+              ],
+              ["نوع", (m) => m.mime],
+              ["حجم", (m) => Math.ceil(m.size / 1024) + " KB"],
+              ["توضیحات", (m) => m.description],
+              ["", actions],
+            ]}
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {page.data.map((m) => (
+              <article
+                className={
+                  layout === "grid"
+                    ? "media-tile min-w-0 space-y-3"
+                    : "flex flex-wrap gap-4 items-center border-b p-3"
+                }
+                key={m.id}
+              >
                 {!trash && (
-                  <a
-                    className="text-primary"
-                    href={mediaUrl(portal, m.id, "download")}
-                  >
-                    دانلود
-                  </a>
-                )}
-                {(portal === "admin" || m.owner) && (
-                  <>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        if (trash)
-                          return change.mutate({
-                            id: m.id,
-                            action: "restore",
-                          });
-                        change.reset();
-                        setEditing(m);
-                      }}
-                    >
-                      {trash ? "بازیابی" : "ویرایش"}
-                    </Button>
-                    <button
-                      onClick={() =>
-                        confirm(
-                          trash ? "حذف دائمی؟" : "انتقال به زباله‌دان؟",
-                        ) &&
-                        change.mutate({
-                          id: m.id,
-                          action: trash ? "hard-delete" : "delete",
-                        })
+                  <Link href={root + "/" + m.id}>
+                    <Image
+                      unoptimized
+                      width={480}
+                      height={270}
+                      src={mediaUrl(portal, m.id, "preview")}
+                      alt={m.name}
+                      className={
+                        layout === "grid"
+                          ? "w-full h-auto aspect-video object-contain rounded-2xl"
+                          : "size-14 object-cover rounded-xl"
                       }
-                    >
-                      {trash ? "حذف دائمی" : "حذف"}
-                    </button>
-                  </>
+                    />
+                  </Link>
                 )}
-              </div>
-            </article>
-          ))}
-        </div>
+                <h6 className="truncate">{m.name}</h6>
+                <p>
+                  {m.mime} · {Math.ceil(m.size / 1024)} KB
+                </p>
+                <p>{m.description}</p>
+                {actions(m)}
+              </article>
+            ))}
+          </div>
+        )}
       </div>
     </AdaptiveCard>
   );

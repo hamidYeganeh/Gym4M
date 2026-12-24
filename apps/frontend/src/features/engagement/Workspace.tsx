@@ -1,4 +1,5 @@
 "use client";
+import Drawer from "@repo/ui/kit/Drawer";
 import { Insights, localDay } from "@/features/portal/Insights";
 import KitSelect from "@/components/shared/KitSelect";
 import {
@@ -19,7 +20,7 @@ import type {
 import { useEngagement } from "@repo/api/engagement/engagement.hooks";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
-import { TbUsers, TbTargetArrow, TbChartBar, TbPlus } from "react-icons/tb";
+import { TbUsers, TbTargetArrow, TbChartBar, TbPlus } from "@repo/icons";
 import DataTable, { type ColumnDef } from "@/components/shared/DataTable";
 import { inputClass } from "../community/FormShell";
 import { ContactForm } from "./ContactForm/ContactForm";
@@ -43,7 +44,7 @@ function status(x: Ad, active: boolean) {
 }
 function Stats({ entries }: { entries: [string, string | number][] }) {
   return (
-    <div className="grid gap-2 grid-cols-3">
+    <div className="engagement-summary grid gap-2 grid-cols-3">
       {entries.map(([label, value], i) => {
         const Icon = [TbUsers, TbTargetArrow, TbChartBar][i]!;
         return (
@@ -111,7 +112,12 @@ export default function Workspace({
   if (!data) return <Card>در حال دریافت اطلاعات…</Card>;
   if (!club) return <Card>ابتدا یک باشگاه ثبت کنید.</Card>;
   const active = club.status === "active";
-  const items = data.items;
+  const pending = save.isPending ? save.variables : undefined;
+  const items = data.items.map((item) =>
+    pending?.action === "status" && item.id === pending.id && "state" in item
+      ? { ...item, state: pending.state }
+      : item,
+  );
   const contacts = items.filter((x): x is Contact => "stage" in x);
   const ads = items.filter((x): x is Ad => "state" in x);
   const views = ads.reduce((n, x) => x.views + n, 0),
@@ -195,7 +201,9 @@ export default function Workspace({
           : x.views + " / " + x.clicks + " / " + pct(x.clicks, x.views),
     },
     {
-      header: "عملیات",
+      id: "actions",
+      header: "",
+      enableSorting: false,
       cell: ({ row }) => (
         <Button
           size="sm"
@@ -347,21 +355,27 @@ export default function Workspace({
         </p>
       )}
       {editing && (
-        <Card>
-          <div className="flex items-center justify-between">
-            <h5>
-              {editing === "new"
-                ? crm
-                  ? "ثبت مخاطب"
-                  : "ساخت آگهی"
-                : "stage" in editing
-                  ? editing.name
-                  : editing.title}
-            </h5>
-            <Button size="sm" disabled={save.isPending} onClick={() => open()}>
-              بستن
-            </Button>
-          </div>
+        <Drawer
+          isOpen
+          placement="right"
+          width="min(660px,100vw)"
+          onClose={() => {
+            if (!save.isPending) open();
+          }}
+          onRequestClose={() => {
+            if (!save.isPending) open();
+          }}
+          title={
+            editing === "new"
+              ? crm
+                ? "ثبت مخاطب"
+                : "ساخت آگهی"
+              : "stage" in editing
+                ? editing.name
+                : editing.title
+          }
+        >
+          {save.isError && <p role="alert">ذخیره انجام نشد.</p>}
           {editing === "new" ? (
             crm ? (
               <ContactForm key="new" {...props} />
@@ -412,7 +426,7 @@ export default function Workspace({
               club={editing.club}
             />
           )}
-        </Card>
+        </Drawer>
       )}
       <Card>
         <div className="flex flex-wrap items-center gap-3 mb-5">
@@ -448,82 +462,7 @@ export default function Workspace({
         </div>
         {filtered.length ? (
           <>
-            <div className="md:hidden grid gap-4">
-              {filtered.slice((current - 1) * size, current * size).map((x) => (
-                <article
-                  key={x.id ?? ("member" in x ? x.member : undefined)}
-                  className="border-t border-gray-500/20 pt-4 grid gap-2 break-words"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <strong>
-                      {"stage" in x
-                        ? x.name
-                        : x.title +
-                          " · " +
-                          (data.clubs.find((c) => c.id === x.club)?.name ?? "")}
-                    </strong>
-                    <small className="rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-1 shrink-0">
-                      {"stage" in x
-                        ? stages[x.stage]
-                        : states[
-                            status(
-                              x,
-                              data.clubs.find((c) => c.id === x.club)
-                                ?.status === "active",
-                            )
-                          ]}
-                    </small>
-                  </div>
-                  {"stage" in x ? (
-                    <>
-                      <span>
-                        {x.phone || "عضو اپلیکیشن"} · {x.visits} مراجعه
-                      </span>
-                      <span className={due(x) ? "text-amber-500" : ""}>
-                        پیگیری بعدی · {day(x.due)}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <p>{x.copy}</p>
-                      <span>
-                        {day(x.starts)} تا {day(x.ends)}
-                      </span>
-                      <small>
-                        {x.views} نمایش · {x.clicks} کلیک ·{" "}
-                        {pct(x.clicks, x.views)}
-                      </small>
-                    </>
-                  )}
-                  <Button
-                    disabled={save.isPending}
-                    onClick={() => {
-                      open(x);
-                      window.scrollTo({ top: 0 });
-                    }}
-                  >
-                    {crm ? "پیگیری" : "جزئیات"}
-                  </Button>
-                </article>
-              ))}
-              {filtered.length > size && (
-                <div className="flex justify-between">
-                  <Button
-                    disabled={current === 1}
-                    onClick={() => setPage(current - 1)}
-                  >
-                    قبلی
-                  </Button>
-                  <Button
-                    disabled={current * size >= filtered.length}
-                    onClick={() => setPage(current + 1)}
-                  >
-                    بعدی
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div className="hidden md:block overflow-x-auto">
+            <div className="min-w-0 overflow-x-auto">
               <DataTable
                 columns={columns.map((c, i) => {
                   const key = Object.keys(fields)[i];
@@ -574,7 +513,7 @@ function Review({
         {new Date(ad.ends).toLocaleString("fa-IR")}
       </p>
       {ad.reason && <p>دلیل رد · {ad.reason}</p>}
-      {Date.parse(ad.ends) > Date.now() && (
+      {status(ad, true) !== "ended" && (
         <div>
           {ad.state === "pending" && admin && (
             <>
@@ -589,12 +528,20 @@ function Review({
             </>
           )}
           {ad.state === "approved" && (
-            <Button disabled={busy} onClick={() => update("paused")}>
+            <Button
+              loading={busy}
+              disabled={busy}
+              onClick={() => update("paused")}
+            >
               توقف نمایش
             </Button>
           )}
           {ad.state === "paused" && (
-            <Button disabled={busy} onClick={() => update("pending")}>
+            <Button
+              loading={busy}
+              disabled={busy}
+              onClick={() => update("pending")}
+            >
               ارسال مجدد برای بررسی
             </Button>
           )}

@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { HiCheck } from "react-icons/hi";
+import { HiCheck } from "@repo/icons";
 import type { ReactNode } from "react";
 import type { OptionProps as ReactSelectOptionProps } from "react-select";
 

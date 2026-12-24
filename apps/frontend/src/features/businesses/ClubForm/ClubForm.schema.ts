@@ -4,9 +4,23 @@ const ids = z.array(z.uuid()).max(60);
 const required = text.min(1, "این فیلد الزامی است");
 export const schema = z.object({
   name: required,
-  type: text,
+  type: z.string().max(1000),
   description: z.string().max(3000),
-  phone: text,
+  phones: z
+    .array(
+      z.object({
+        number: z
+          .string()
+          .trim()
+          .regex(
+            /^(?:[+]?[0-9۰-۹٠-٩][0-9۰-۹٠-٩ -]{5,19})?$/,
+            "شماره تماس معتبر وارد کنید",
+          ),
+      }),
+    )
+    .min(1)
+    .max(10),
+  branchIds: ids,
   province: text,
   city: text,
   district: text,
@@ -38,6 +52,7 @@ export const schema = z.object({
   cover: z.uuid().nullable(),
   gallery: ids,
   documents: ids,
+  documentFiles: z.record(z.uuid(), z.uuid()),
   owner: z.string(),
   managers: ids,
 });

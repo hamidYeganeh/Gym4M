@@ -6,7 +6,7 @@ import { useConfig } from "../ConfigProvider";
 import classNames from "../utils/classNames";
 import DropdownContext from "./context/dropdownContext";
 import MenuItem from "../MenuItem";
-import { TbChevronRight, TbChevronLeft } from "react-icons/tb";
+import { TbChevronRight, TbChevronLeft } from "@repo/icons";
 import type { CommonProps } from "../@types/common";
 import type { SyntheticEvent, RefObject, ElementType, Ref } from "react";
 

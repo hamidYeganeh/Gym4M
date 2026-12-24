@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useTheme } from "next-themes";
-import { LuMoon, LuSun } from "react-icons/lu";
+import { LuMoon, LuSun } from "@repo/icons";
 
 export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();

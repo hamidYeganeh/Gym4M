@@ -10,6 +10,10 @@ import type {
   Page,
 } from "./discovery.dto";
 export const discoveryClient = {
+  coach: (id: string) =>
+    request<import("./discovery.dto").CoachOption[]>(
+      "/api/v1/discovery/coach/" + encodeURIComponent(id),
+    ),
   list: (filters: DiscoveryFilters = {}) => request<Page>(urls.list(filters)),
   club: (id: string) => request<PublicClub>(urls.club(id)),
   slots: (id: string, filters: WindowFilter = {}) =>

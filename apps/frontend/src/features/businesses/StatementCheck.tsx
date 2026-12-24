@@ -1,4 +1,5 @@
 "use client";
+import { FileUploadCard } from "@/components/ui/file-upload-card";
 import { useState } from "react";
 import { compareStatement } from "./statement";
 import type { Entry } from "@repo/api/payments/payments.dto";
@@ -16,13 +17,11 @@ export function StatementCheck({ rows }: { rows: Entry[] }) {
         سطر اول باید <code dir="ltr">reference,amount_rial</code> باشد. فایل از
         مرورگر خارج نمی‌شود.
       </p>
-      <input
-        type="file"
+      <FileUploadCard 
         accept=".csv,text/csv"
-        aria-label="صورتحساب بانکی"
-        onChange={async (e) => {
-          const input = e.currentTarget,
-            selected = input.files?.[0];
+        
+        onFilesChange={async (files) => {
+          const selected=files[0];
           setFile("");
           setError(false);
           if (!selected) return;
@@ -30,12 +29,11 @@ export function StatementCheck({ rows }: { rows: Entry[] }) {
             if (selected.size > 2_000_000) throw Error();
             const text = await selected.text();
             compareStatement(rows, text);
-            if (input.files?.[0] === selected) setFile(text);
+            setFile(text);
           } catch {
             setError(true);
           }
-        }}
-      />
+        }}/>
       {error && (
         <p role="alert">فایل نامعتبر است یا بیش از ۲ مگابایت حجم دارد.</p>
       )}

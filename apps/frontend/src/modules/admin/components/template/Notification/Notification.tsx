@@ -8,7 +8,7 @@ import Badge from '@repo/ui/kit/Badge'
 import Button from '@repo/ui/kit/Button'
 import NotificationAvatar from './NotificationAvatar'
 import NotificationToggle from './NotificationToggle'
-import { HiOutlineMailOpen } from 'react-icons/hi'
+import { HiOutlineMailOpen } from "@repo/icons"
 import {
     apiGetNotificationList,
     apiGetNotificationCount,

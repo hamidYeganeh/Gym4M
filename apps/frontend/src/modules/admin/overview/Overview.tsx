@@ -3,15 +3,11 @@ import Geography from "./Geography";
 import KitSelect from "@/components/shared/KitSelect";
 import DailyCapacity from "@/features/businesses/DailyCapacity";
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import {
-  ListTools,
-  useRouteValue,
-  useOrder,
-} from "@/features/portal/ListTools";
+import { DailyBars, TrendChart, ProgressRing } from "@/features/portal/Charts";
+import { ListTools, useRouteValue } from "@/features/portal/ListTools";
 import Card from "@repo/ui/kit/Card";
 import Button from "@repo/ui/kit/Button";
-import { TbCoin, TbTicket, TbBuildingStore, TbBarbell } from "react-icons/tb";
+import { TbCoin, TbTicket, TbBuildingStore, TbBarbell } from "@repo/icons";
 import {
   mapBookings,
   metrics,
@@ -25,9 +21,7 @@ import {
 import { useReport, useClubs } from "@repo/api/businesses/businesses.hooks";
 import { Stats } from "@/features/businesses/ClubList";
 import Bookings from "./Bookings";
-const Chart = dynamic(() => import("../components/shared/Chart"), {
-  ssr: false,
-});
+
 const selectStyle = "min-w-0 rounded-xl p-3 bg-gray-100 dark:bg-gray-800";
 const colors = [
   "bg-info-subtle",
@@ -51,10 +45,14 @@ function Trend({
   const values = dates.map(
     (day) => metrics(rows.filter((row) => row.day === day))[metric]!,
   );
+  const recent = values.slice(-7);
+  const average =
+    recent.reduce((sum, value) => sum + value, 0) / Math.max(1, recent.length);
+  const forecast = metric === 0 ? 3 : 0;
   return (
     <Card>
       <h5 className="mb-5">نمای کلی عملکرد</h5>
-      <div className="grid sm:grid-cols-3 gap-2 p-2 rounded-2xl bg-gray-100 dark:bg-gray-800 mb-6">
+      <div className="overview-switch grid sm:grid-cols-3 gap-2 p-2 rounded-2xl bg-gray-100 dark:bg-gray-800 mb-6">
         {metrics(rows).map((n, i) => {
           const Icon = [TbCoin, TbTicket, TbBuildingStore][i]!;
           const delta = before[i] ? 100 * (n / before[i]! - 1) : null;
@@ -94,28 +92,35 @@ function Trend({
           );
         })}
       </div>
-      <div dir="ltr" className="min-h-80">
-        <Chart
-          type="line"
+      {metric === 1 ? (
+        <DailyBars
           height={320}
-          series={[{ name: labels[metric], data: values }]}
-          customOptions={{
-            colors: [typeof document==="undefined"?"var(--primary)":getComputedStyle(document.documentElement).getPropertyValue("--primary").trim()],
-            stroke: { curve: "smooth", width: 3 },
-            xaxis: {
-              categories: dates.map(dateLabel),
-              tickAmount: 6,
-              labels: { rotate: 0 },
-            },
-            yaxis: { labels: { formatter: fa } },
-            chart: {
-              toolbar: { show: false },
-              fontFamily: "inherit",
-              zoom: { enabled: false },
-            },
-          }}
+          series="رزرو"
+          data={dates.map((day, i) => ({
+            label: dateLabel(day),
+            value: values[i]!,
+          }))}
         />
-      </div>
+      ) : (
+        <TrendChart
+          forecastDays={forecast}
+          height={320}
+          series={[labels[metric]]}
+          days={[
+            ...dates,
+            ...Array.from({ length: forecast }, (_, i) => -i - 1),
+          ].map((day, i) => ({
+            date: new Date(Date.now() - day * 86400000),
+            label: dateLabel(day) + (day < 0 ? " · پیش‌بینی" : ""),
+            values: [values[i] ?? average],
+          }))}
+        />
+      )}
+      {forecast > 0 && (
+        <p className="text-xs text-end mt-2">
+          خط‌چین · پیش‌بینی سه روز آینده بر اساس میانگین هفت روز اخیر
+        </p>
+      )}
     </Card>
   );
 }
@@ -145,7 +150,12 @@ function Leaders({
             onClick={() => choose(name)}
             className="flex items-center gap-3 w-full text-start py-3 cursor-pointer hover:text-primary"
           >
-            <span className={"rounded-xl p-2 text-gray-900 dark:text-gray-100 " + colors[i % 4]}>
+            <span
+              className={
+                "rounded-xl p-2 text-gray-900 dark:text-gray-100 " +
+                colors[i % 4]
+              }
+            >
               <TbBarbell size={21} />
             </span>
             <strong>{name}</strong>
@@ -169,27 +179,7 @@ function Sales({ rows, target }: { rows: Booking[]; target: number }) {
           <div>
             <h3>{fa(total)}</h3>از {fa(target)} رزرو
           </div>
-          <div className="relative size-20 grid place-items-center shrink-0">
-            <svg
-              viewBox="0 0 40 40"
-              className="absolute inset-0 -rotate-90"
-              fill="none"
-              strokeWidth="3"
-            >
-              <circle cx="20" cy="20" r="18" stroke="var(--gray-500)" />
-              <circle
-                cx="20"
-                cy="20"
-                r="18"
-                stroke="var(--primary)"
-                pathLength="100"
-                strokeDasharray={percent + " 100"}
-              />
-            </svg>
-            <strong className="size-[68px] bg-white dark:bg-gray-900 grid place-items-center rounded-full">
-              {fa(percent)}٪
-            </strong>
-          </div>
+          <ProgressRing value={percent} label={fa(percent) + "٪"} />
         </div>
       </Card>
     </>
@@ -229,7 +219,7 @@ export default function Overview() {
   return (
     <section className="space-y-5">
       {list.data && (
-        <DailyCapacity clubs={list.data} href="/admin/businesses/bookings" />
+        <DailyCapacity clubs={list.data} href="/admin/businesses" />
       )}
       {list.data && <Stats clubs={list.data} />}
       <div className="flex flex-wrap items-center gap-3">

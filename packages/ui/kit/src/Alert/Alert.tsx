@@ -6,7 +6,7 @@ import {
   HiInformationCircle,
   HiExclamation,
   HiXCircle,
-} from "react-icons/hi";
+} from "@repo/icons";
 import { motion } from "framer-motion";
 import CloseButton from "../CloseButton";
 import StatusIcon from "../StatusIcon";

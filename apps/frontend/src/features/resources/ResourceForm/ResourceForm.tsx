@@ -1,3 +1,5 @@
+import ClubMap from "@/features/businesses/ClubMap";
+import IconPicker from "./IconPicker";
 import Input from "@repo/ui/kit/Input";
 import Select from "@repo/ui/kit/Select";
 import { Controller, useForm } from "react-hook-form";
@@ -7,20 +9,12 @@ import {
   useWrite,
 } from "@repo/api/resources/resources.hooks";
 import type { Portal, Resource } from "@repo/api/resources/resources.dto";
-import Upload from "@repo/ui/kit/Upload";
+import { FileUploadCard } from "@/components/ui/file-upload-card";
 import { useMedia } from "@repo/api/media/media.hooks";
 import Button from "@repo/ui/kit/Button";
 import { forResource } from "./ResourceForm.schema";
 import { payload } from "./ResourceForm.mappers";
-const parents: Record<string, string> = {
-  "locations/city": "locations/province",
-  "locations/districts": "locations/city",
-  "locations/neighborhoods": "locations/districts",
-  "locations/service-areas": "locations/city",
-  "sports/disciplines": "sports/categories",
-  "equipment/items": "equipment/categories",
-  "facilities/amenities": "facilities/amenity-categories",
-};
+import { resourceParents as parents } from "@repo/api/resources/resources.dto";
 export function ResourceForm({
   portal,
   user,
@@ -40,13 +34,14 @@ export function ResourceForm({
   const {
     control,
     setValue,
+    watch,
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(forResource(kind)),
     defaultValues: {
-      ...(kind === "locations/city"
+      ...(kind.startsWith("locations/")
         ? {
             latitude: String(row?.latitude ?? ""),
             longitude: String(row?.longitude ?? ""),
@@ -60,9 +55,15 @@ export function ResourceForm({
       parentId: row?.parentId ?? "",
     },
   });
+  const [latitude, longitude] = watch(["latitude", "longitude"]);
+  const validPoint =
+    latitude &&
+    longitude &&
+    Math.abs(Number(latitude)) <= 90 &&
+    Math.abs(Number(longitude)) <= 180;
   return (
     <form
-      className="grid gap-5"
+      className="grid grid-cols-1 min-w-0 gap-5"
       onSubmit={handleSubmit((v) =>
         write.mutate(
           {
@@ -79,7 +80,7 @@ export function ResourceForm({
         <Input {...register("name")} />
         {errors.name?.message}
       </label>
-      {kind === "locations/city" && (
+      {kind.startsWith("locations/") && (
         <>
           <div className="grid grid-cols-2 gap-3">
             <label>
@@ -102,16 +103,36 @@ export function ResourceForm({
             </label>
           </div>
           {errors.latitude?.message}
+          <div className="min-w-0">
+            <p className="text-sm mb-2">
+              برای تعیین مختصات روی نقشه کلیک کنید یا نشانگر را جابه‌جا کنید.
+            </p>
+            <ClubMap
+              point={
+                validPoint ? [Number(longitude), Number(latitude)] : undefined
+              }
+              pick={(lng, lat) => {
+                setValue("latitude", lat.toFixed(6), { shouldDirty: true });
+                setValue("longitude", lng.toFixed(6), {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+            />
+          </div>
         </>
       )}{" "}
       <label className="grid gap-2 font-semibold">
         شرح
         <Input {...register("description")} />
       </label>
-      <label className="grid gap-2 font-semibold">
-        نام آیکون
-        <Input {...register("iconName")} />
-      </label>
+      <Controller
+        name="iconName"
+        control={control}
+        render={({ field }) => (
+          <IconPicker value={field.value} onChange={field.onChange} />
+        )}
+      />
       <label className="grid gap-2 font-semibold">
         کد SVG با مسیر ساده
         <Input dir="ltr" {...register("icon")} />
@@ -123,19 +144,24 @@ export function ResourceForm({
             label: item.name,
             value: item.id,
           })) ?? [];
+        if (
+          key === "parentId" &&
+          row?.parentId &&
+          !choices.some((x) => x.value === row.parentId)
+        )
+          choices.push({ value: row.parentId, label: "والد فعلی (غیرفعال)" });
         const label = key === "imageId" ? "تصویر" : "گزینه والد";
         return (
-          <div className="grid gap-2" key={key}>
+          <div className="grid grid-cols-1 min-w-0 gap-2" key={key}>
             <label htmlFor={key}>{label}</label>
             {key === "imageId" && (
               <>
-                <Upload
+                <FileUploadCard
+                  className="!border-0 !p-0 !w-full !max-w-none [&>div:first-child]:hidden [&>button]:!border-0 [&>button]:bg-gray-400/10"
                   key={media.upload.submittedAt}
-                  draggable
                   disabled={media.upload.isPending}
                   accept="image/png,image/jpeg,image/webp"
-                  showList={false}
-                  onChange={(files) => {
+                  onFilesChange={(files) => {
                     if (files[0])
                       media.upload.mutate([files[0]], {
                         onSuccess: ([item]) => {
@@ -144,13 +170,7 @@ export function ResourceForm({
                         },
                       });
                   }}
-                >
-                  <div className="p-4">
-                    {media.upload.isPending
-                      ? "در حال بارگذاری…"
-                      : "تصویر را بکشید یا برای بارگذاری کلیک کنید"}
-                  </div>
-                </Upload>
+                />
                 {media.upload.isError && (
                   <small role="alert">بارگذاری ناموفق بود</small>
                 )}

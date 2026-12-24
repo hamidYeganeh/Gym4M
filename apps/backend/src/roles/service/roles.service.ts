@@ -29,11 +29,17 @@ export class RolesService {
       );
       if (user?.phone_number !== phone) throw new ForbiddenException();
       if (user.roles.includes(role)) throw new ConflictException();
+      if(role==='business'){
+        await c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['application:'+phone]);
+        const pending=await c.query('SELECT '+fields+" FROM role_requests WHERE phone_number=$1 AND role='business' AND status='pending' AND (user_id=$2 OR user_id IS NULL)",[phone,id]);
+        if(pending.rowCount) return pending.rows[0];
+      }
       const result = await c.query(
         `INSERT INTO role_requests(user_id,role,name,phone_number,description) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING ${fields}`,
         [id, role, name, phone, description],
       );
       if (!result.rowCount) throw new ConflictException();
+      await c.query("INSERT INTO role_receipts(id) VALUES($1)",[result.rows[0].id]);
       return result.rows[0];
     });
   }
@@ -42,7 +48,7 @@ export class RolesService {
       await this.db
         .database()
         .query(
-          'SELECT id,message,created_at AS "createdAt" FROM (SELECT id,message,created_at,user_id FROM account_notifications WHERE NOT $2::boolean UNION ALL SELECT id,message,created_at,user_id FROM club_alerts WHERE business=$2) inbox WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100',
+          `SELECT id,message,created_at AS "createdAt" FROM (SELECT r.id,'درخواست نقش ثبت شد و در انتظار بررسی است' AS message,r.submitted_at AS created_at,r.user_id FROM role_requests r JOIN role_receipts t ON t.id=r.id WHERE r.status='pending' AND (NOT $2::boolean OR r.role='business') UNION ALL SELECT id,message,created_at,user_id FROM account_notifications WHERE NOT $2::boolean UNION ALL SELECT id,message,created_at,user_id FROM club_alerts WHERE business=$2) inbox WHERE user_id=$1 ORDER BY created_at DESC LIMIT 100`,
           [id, business],
         )
     ).rows;
@@ -62,7 +68,7 @@ const order=query.sort==='name'?'name ASC':query.sort==='oldest'?'submitted_at A
   async details(id: string) {
     const result = await this.db
       .database()
-      .query('SELECT ' + fields + ' FROM role_requests WHERE id=$1', [id]);
+      .query('SELECT ' + fields + `, (SELECT json_agg(json_build_object('businessName',b.business_name,'city',b.city,'ownerName',b.owner_name,'description',b.description,'createdAt',b.created_at) ORDER BY b.created_at) FROM business_applications b WHERE b.role_id=role_requests.id) AS applications FROM role_requests WHERE id=$1`, [id]);
     if (!result.rowCount) throw new NotFoundException();
     return result.rows[0];
   }
@@ -83,7 +89,7 @@ const order=query.sort==='name'?'name ASC':query.sort==='oldest'?'submitted_at A
         'SELECT id FROM auth_users WHERE id=$1 AND phone_number=$2 FOR UPDATE',
         [item.user_id, item.phone_number],
       );
-      if (!user.rowCount) throw new ConflictException('Account phone changed');
+      if (!user.rowCount && (item.user_id || status === 'accepted')) throw new ConflictException('Account phone changed');
       let message =
         'درخواست نقش ' +
         (item.role === 'business' ? 'مالک' : 'مربی') +
@@ -110,6 +116,7 @@ const order=query.sort==='name'?'name ASC':query.sort==='oldest'?'submitted_at A
         `UPDATE role_requests SET status=$2,reason=$3,reviewer=$4,decided_at=now() WHERE id=$1 RETURNING ${fields}`,
         [id, status, reason, reviewer],
       );
+      await c.query("UPDATE business_applications SET reviewed_at=coalesce(reviewed_at,now()),reviewer=coalesce(reviewer,$2) WHERE role_id=$1",[id,reviewer]);
       await c.query(
         'INSERT INTO account_notifications(id,user_id,message) VALUES($1,$2,$3)',
         [id, item.user_id, message],

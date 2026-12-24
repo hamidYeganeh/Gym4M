@@ -1,6 +1,6 @@
 import classNames from 'classnames'
 import Drawer from '@repo/ui/kit/Drawer'
-import { PiGearDuotone } from 'react-icons/pi'
+import { PiGearDuotone } from "@repo/icons"
 import SidePanelContent, { SidePanelContentProps } from './SidePanelContent'
 import withHeaderItem from '@/utils/hoc/withHeaderItem'
 import { useThemeStore } from '@/modules/admin/store/themeStore'

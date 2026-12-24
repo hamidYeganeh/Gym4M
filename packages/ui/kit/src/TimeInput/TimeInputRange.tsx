@@ -3,7 +3,7 @@ import useMergedRef from "../hooks/useMergeRef";
 import useDidUpdate from "../hooks/useDidUpdate";
 import TimeInput from "./TimeInput";
 import CloseButton from "../CloseButton";
-import { HiOutlineClock } from "react-icons/hi";
+import { HiOutlineClock } from "@repo/icons";
 import Input from "../Input/Input";
 import type { CommonProps, TypeAttributes } from "../@types/common";
 import type { RefObject, Ref, ReactNode } from "react";

@@ -1,5 +1,5 @@
 import classNames from "classnames";
-import { HiCheck, HiX } from "react-icons/hi";
+import { HiCheck, HiX } from "@repo/icons";
 import { STEPS_STATUS } from "../utils/constants";
 import type { CommonProps, StepStatus } from "../@types/common";
 import type { ReactNode, Ref } from "react";
